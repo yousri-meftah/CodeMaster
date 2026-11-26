@@ -20,6 +20,8 @@ const AdminPage = lazy(() => import("@/pages/admin-page"));
 const AuthPage = lazy(() => import("@/pages/auth-page"));
 const AuthCallbackPage = lazy(() => import("@/pages/auth-callback-page"));
 const ArticleDetailPage = lazy(() => import("@/pages/article-detail-page"));
+const LearnPage = lazy(() => import("@/pages/learn-page"));
+const LessonPage = lazy(() => import("@/pages/lesson-page"));
 const InterviewsPage = lazy(() => import("@/pages/interviews-page"));
 const InterviewCreatePage = lazy(() => import("@/pages/interview-create-page"));
 const InterviewDetailPage = lazy(() => import("@/pages/interview-detail-page"));
@@ -64,6 +66,8 @@ function Router() {
               <Route path="/problems/:id" component={ProblemDetailPage} />
               <Route path="/explore" component={ExplorePage} />
               <Route path="/roadmap" component={RoadmapPage} />
+              <Route path="/learn" component={LearnPage} />
+              <Route path="/learn/:slug" component={LessonPage} />
               <Route path="/articles/:id" component={ArticleDetailPage} />
               <Route path="/auth" component={AuthPage} />
               <Route path="/auth/callback" component={AuthCallbackPage} />
