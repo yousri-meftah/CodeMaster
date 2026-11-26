@@ -21,6 +21,7 @@ const Header = () => {
   const navLinks = [
     { name: "Home", path: "/" },
     { name: "Problems", path: "/problems" },
+    { name: "Learn", path: "/learn" },
     { name: "Explore", path: "/explore" },
     { name: "Roadmap", path: "/roadmap" },
     ...(isRecruiter ? [{ name: "Interviews", path: "/interviews" }] : []),
