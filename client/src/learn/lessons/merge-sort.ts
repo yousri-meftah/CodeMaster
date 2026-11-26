@@ -5,10 +5,15 @@ const lesson: Lesson<number[]> = {
   slug: "merge-sort",
   chapter: "searching-sorting",
   title: "Merge Sort",
-  tagline: "Split the list until pieces are trivial, then zip sorted pieces back together.",
+  tagline:
+    "Split the list until pieces are trivial, then zip sorted pieces back together.",
   minutes: 7,
   level: "Intermediate",
-  complexity: { time: "O(n log n)", space: "O(n)", note: "Same speed on every input; needs a helper array." },
+  complexity: {
+    time: "O(n log n)",
+    space: "O(n)",
+    note: "Same speed on every input; needs a helper array.",
+  },
   input: {
     label: "Numbers to sort",
     hint: "2 to 10 whole numbers from 1 to 99, separated by commas.",
@@ -21,7 +26,9 @@ const lesson: Lesson<number[]> = {
     format: (v) => v.join(", "),
     parse: (text) => {
       const r = parseNumberList(text, { min: 2, max: 10 });
-      return "error" in r ? { error: r.error ?? "Invalid list" } : { value: r.value };
+      return "error" in r
+        ? { error: r.error ?? "Invalid list" }
+        : { value: r.value };
     },
     freeText: true,
   },
@@ -85,7 +92,12 @@ const lesson: Lesson<number[]> = {
     let depth = 0;
     let askedPredict = false;
 
-    const visual = (lo: number, hi: number, marks: Record<number, CellMark> = {}, buffer?: (ArrayItem | null)[]) => ({
+    const visual = (
+      lo: number,
+      hi: number,
+      marks: Record<number, CellMark> = {},
+      buffer?: (ArrayItem | null)[],
+    ) => ({
       kind: "array" as const,
       mode: "cells" as const,
       items: [...items],
@@ -93,7 +105,11 @@ const lesson: Lesson<number[]> = {
       marks,
       buffer: buffer ? { items: buffer, label: "merged output" } : undefined,
     });
-    const vars = (lo: number, hi: number, extra: { name: string; value: string }[] = []) => [
+    const vars = (
+      lo: number,
+      hi: number,
+      extra: { name: string; value: string }[] = [],
+    ) => [
       { name: "range", value: `[${lo}..${hi}]` },
       { name: "depth", value: String(depth) },
       ...extra,
@@ -141,12 +157,13 @@ const lesson: Lesson<number[]> = {
         comparisons += 1;
         const takeLeft = items[i].value <= items[j].value;
         const predict =
-          !askedPredict && hi - lo >= 3
+          !askedPredict && hi - lo >= 3 && items[i].value !== items[j].value
             ? {
                 question: `Fronts are ${items[i].value} and ${items[j].value}. Which goes to the output next?`,
                 options: [String(items[i].value), String(items[j].value)],
                 answer: takeLeft ? 0 : 1,
-                explain: "Both halves are sorted, so the smaller front item is the smallest item left overall.",
+                explain:
+                  "Both halves are sorted, so the smaller front item is the smallest item left overall.",
               }
             : undefined;
         if (predict) askedPredict = true;
@@ -157,7 +174,12 @@ const lesson: Lesson<number[]> = {
           text: predict
             ? `Compare the front of the left half (${items[i].value}) with the front of the right half (${items[j].value}).`
             : `Take ${takeLeft ? items[i].value : items[j].value}, the smaller front item${items[i].value === items[j].value ? " (ties take the left one, which keeps the sort stable)" : ""}.`,
-          visual: visual(lo, hi, { [i]: "compare", [j]: "compare", [takeLeft ? i : j]: "active" }, [...buffer]),
+          visual: visual(
+            lo,
+            hi,
+            { [i]: "compare", [j]: "compare", [takeLeft ? i : j]: "active" },
+            [...buffer],
+          ),
           vars: vars(lo, hi, [
             { name: "i", value: String(i) },
             { name: "j", value: String(j) },
@@ -203,6 +225,7 @@ const lesson: Lesson<number[]> = {
     });
     return frames;
   },
+  legend: { pivot: "Split point" },
   takeaways: [
     "Split in half recursively, then merge two sorted halves in linear time.",
     "O(n log n) on every input, stable, but needs O(n) extra memory.",

@@ -7,7 +7,8 @@ const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 function markFor(visual: ArrayVisual, index: number): CellMark | undefined {
   const mark = visual.marks?.[index];
   if (mark) return mark;
-  if (visual.range && (index < visual.range[0] || index > visual.range[1])) return "dim";
+  if (visual.range && (index < visual.range[0] || index > visual.range[1]))
+    return "dim";
   return undefined;
 }
 
@@ -17,11 +18,22 @@ const pointerTone = {
   muted: "bg-muted-foreground text-background",
 } as const;
 
-function Pointers({ visual, index, rows }: { visual: ArrayVisual; index: number; rows: number }) {
+function Pointers({
+  visual,
+  index,
+  rows,
+}: {
+  visual: ArrayVisual;
+  index: number;
+  rows: number;
+}) {
   if (!rows) return null;
   const here = (visual.pointers ?? []).filter((p) => p.index === index);
   return (
-    <div className="flex flex-col items-center gap-1" style={{ minHeight: rows * 22 }}>
+    <div
+      className="flex flex-col items-center gap-1"
+      style={{ minHeight: rows * 22 }}
+    >
       {here.map((p) => (
         <motion.span
           layoutId={`ptr-${p.label}`}
@@ -40,7 +52,11 @@ export default function ArrayView({ visual }: { visual: ArrayVisual }) {
   const max = Math.max(1, ...visual.items.map((item) => item.value));
   const pointers = visual.pointers ?? [];
   const rows = pointers.length
-    ? Math.max(...pointers.map((p) => pointers.filter((q) => q.index === p.index).length))
+    ? Math.max(
+        ...pointers.map(
+          (p) => pointers.filter((q) => q.index === p.index).length,
+        ),
+      )
     : 0;
 
   return (
@@ -59,13 +75,19 @@ export default function ArrayView({ visual }: { visual: ArrayVisual }) {
                   style={{ maxWidth: 56 }}
                 >
                   <div className="flex h-40 w-full flex-col items-center justify-end gap-1 sm:h-52">
-                    <span className="text-[10px] font-semibold tabular-nums text-muted-foreground sm:text-xs">{item.value}</span>
+                    <span className="text-[10px] font-semibold tabular-nums text-muted-foreground sm:text-xs">
+                      {item.label ?? item.value}
+                    </span>
                     <div
                       className={`w-full rounded-t-md transition-colors duration-300 ${barClasses[mark ?? "none"]}`}
-                      style={{ height: `${Math.max(6, (item.value / max) * 88)}%` }}
+                      style={{
+                        height: `${Math.max(6, (item.value / max) * 88)}%`,
+                      }}
                     />
                   </div>
-                  <span className="text-[10px] tabular-nums text-muted-foreground">{index}</span>
+                  <span className="text-[10px] tabular-nums text-muted-foreground">
+                    {index}
+                  </span>
                   <Pointers visual={visual} index={index} rows={rows} />
                 </motion.div>
               );
@@ -77,15 +99,22 @@ export default function ArrayView({ visual }: { visual: ArrayVisual }) {
               {visual.items.map((item, index) => {
                 const mark = markFor(visual, index);
                 return (
-                  <motion.div layout transition={spring} key={item.id} className="flex min-w-0 max-w-[3.5rem] flex-1 flex-col items-center gap-1">
+                  <motion.div
+                    layout
+                    transition={spring}
+                    key={item.id}
+                    className="flex min-w-0 max-w-[3.5rem] flex-1 flex-col items-center gap-1"
+                  >
                     <div
                       className={`flex aspect-square w-full items-center justify-center rounded-lg border-2 text-xs font-bold tabular-nums transition-colors duration-300 sm:text-base ${
                         mark ? markClasses[mark] : "border-border bg-card"
                       }`}
                     >
-                      {item.value}
+                      {item.label ?? item.value}
                     </div>
-                    <span className="text-[10px] tabular-nums text-muted-foreground">{index}</span>
+                    <span className="text-[10px] tabular-nums text-muted-foreground">
+                      {index}
+                    </span>
                     <Pointers visual={visual} index={index} rows={rows} />
                   </motion.div>
                 );
@@ -96,7 +125,9 @@ export default function ArrayView({ visual }: { visual: ArrayVisual }) {
 
         {visual.buffer && (
           <div className="w-full">
-            <p className="mb-2 text-center text-xs font-medium uppercase tracking-wider text-muted-foreground">{visual.buffer.label}</p>
+            <p className="mb-2 text-center text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              {visual.buffer.label}
+            </p>
             <div className="w-full overflow-x-auto pb-1">
               <div className="mx-auto flex w-max gap-1.5 px-2 sm:gap-2">
                 {visual.buffer.items.map((item, index) => (
@@ -105,10 +136,12 @@ export default function ArrayView({ visual }: { visual: ArrayVisual }) {
                     initial={false}
                     animate={{ scale: item ? 1 : 0.92 }}
                     className={`flex h-9 w-9 items-center justify-center rounded-md border-2 border-dashed text-xs font-bold tabular-nums sm:h-11 sm:w-11 sm:text-sm ${
-                      item ? "border-emerald-500 bg-emerald-500/15" : "border-border text-muted-foreground"
+                      item
+                        ? "border-emerald-500 bg-emerald-500/15"
+                        : "border-border text-muted-foreground"
                     }`}
                   >
-                    {item ? item.value : ""}
+                    {item ? (item.label ?? item.value) : ""}
                   </motion.div>
                 ))}
               </div>

@@ -2,9 +2,19 @@ import type { Frame, GrowthVisual, Lesson } from "../types";
 
 const classes = [
   { label: "O(1)", name: "constant", key: "const", f: (_n: number) => 1 },
-  { label: "O(log n)", name: "logarithmic", key: "log", f: (n: number) => Math.floor(Math.log2(n)) + 1 },
+  {
+    label: "O(log n)",
+    name: "logarithmic",
+    key: "log",
+    f: (n: number) => Math.floor(Math.log2(n)) + 1,
+  },
   { label: "O(n)", name: "linear", key: "lin", f: (n: number) => n },
-  { label: "O(n log n)", name: "linearithmic", key: "nlog", f: (n: number) => n * Math.max(1, Math.ceil(Math.log2(n))) },
+  {
+    label: "O(n log n)",
+    name: "linearithmic",
+    key: "nlog",
+    f: (n: number) => n * Math.max(1, Math.ceil(Math.log2(n))),
+  },
   { label: "O(n²)", name: "quadratic", key: "quad", f: (n: number) => n * n },
 ];
 
@@ -26,7 +36,11 @@ const lesson: Lesson<number> = {
   tagline: "Measure algorithms by how their work scales, not by a stopwatch.",
   minutes: 4,
   level: "Beginner",
-  complexity: { time: "—", space: "—", note: "This lesson is the vocabulary for every other one." },
+  complexity: {
+    time: "—",
+    space: "—",
+    note: "This lesson is the vocabulary for every other one.",
+  },
   input: {
     label: "Input size n",
     hint: "Pick how many items the algorithms receive (1 to 64).",
@@ -40,7 +54,9 @@ const lesson: Lesson<number> = {
     format: (n) => String(n),
     parse: (text) => {
       const n = Number(text.trim());
-      return Number.isInteger(n) && n >= 1 && n <= 64 ? { value: n } : { error: "Pick a whole number from 1 to 64." };
+      return Number.isInteger(n) && n >= 1 && n <= 64
+        ? { value: n }
+        : { error: "Pick a whole number from 1 to 64." };
     },
     freeText: true,
   },
@@ -52,6 +68,8 @@ const lesson: Lesson<number> = {
 {log}    while n > 1: n //= 2
 {lin}def total(items):              # O(n)
 {lin}    return sum(items)
+{nlog}def sort_copy(items):          # O(n log n)
+{nlog}    return sorted(items)
 {quad}def has_duplicate(items):     # O(n²)
 {quad}    for a in items:
 {quad}        for b in items: ...`,
@@ -61,6 +79,7 @@ const lesson: Lesson<number> = {
 {log}  while (n > 1) n = Math.floor(n / 2);
 {log}}
 {lin}const total = (items) => items.reduce((s, x) => s + x, 0); // O(n)
+{nlog}const sortCopy = (items) => [...items].sort((a, b) => a - b); // O(n log n)
 {quad}function hasDuplicate(items) {                 // O(n²)
 {quad}  for (const a of items)
 {quad}    for (const b of items) { /* compare */ }
@@ -73,6 +92,9 @@ const lesson: Lesson<number> = {
 {lin}int total(int[] items) {                        // O(n)
 {lin}    int s = 0; for (int x : items) s += x; return s;
 {lin}}
+{nlog}int[] sortCopy(int[] items) {                  // O(n log n)
+{nlog}    int[] c = items.clone(); Arrays.sort(c); return c;
+{nlog}}
 {quad}boolean hasDuplicate(int[] items) {            // O(n²)
 {quad}    for (int a : items) for (int b : items) { /* compare */ }
 {quad}    return false;
@@ -85,6 +107,9 @@ const lesson: Lesson<number> = {
 {lin}int total(const vector<int>& v) {                    // O(n)
 {lin}    int s = 0; for (int x : v) s += x; return s;
 {lin}}
+{nlog}vector<int> sortCopy(vector<int> v) {               // O(n log n)
+{nlog}    sort(v.begin(), v.end()); return v;
+{nlog}}
 {quad}bool hasDuplicate(const vector<int>& v) {           // O(n²)
 {quad}    for (int a : v) for (int b : v) { /* compare */ }
 {quad}    return false;
@@ -115,10 +140,12 @@ const lesson: Lesson<number> = {
         visual: visual(n, "log"),
         vars: [{ name: "steps", value: String(classes[1].f(n)) }],
         predict: {
-          question: "With a million items, roughly how many halving steps are needed?",
+          question:
+            "With a million items, roughly how many halving steps are needed?",
           options: ["About 20", "About 1,000", "About 500,000"],
           answer: 0,
-          explain: "2²⁰ is about a million, so about 20 halvings get you down to one item.",
+          explain:
+            "2²⁰ is about a million, so about 20 halvings get you down to one item.",
         },
       },
       {
@@ -145,7 +172,8 @@ const lesson: Lesson<number> = {
         visual: visual(n, "quad"),
         vars: [{ name: "steps", value: String(n * n) }],
         predict: {
-          question: "If n goes from 1,000 to 2,000, how much more work does an O(n²) algorithm do?",
+          question:
+            "If n goes from 1,000 to 2,000, how much more work does an O(n²) algorithm do?",
           options: ["2× more", "4× more", "Same amount"],
           answer: 1,
           explain: "(2n)² = 4n², so the work quadruples.",

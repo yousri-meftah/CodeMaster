@@ -5,10 +5,15 @@ const lesson: Lesson<number[]> = {
   slug: "insertion-sort",
   chapter: "searching-sorting",
   title: "Insertion Sort",
-  tagline: "Grow a sorted prefix one item at a time, like sorting a hand of cards.",
+  tagline:
+    "Grow a sorted prefix one item at a time, like sorting a hand of cards.",
   minutes: 5,
   level: "Beginner",
-  complexity: { time: "O(n²)", space: "O(1)", note: "O(n) when the input is already almost sorted." },
+  complexity: {
+    time: "O(n²)",
+    space: "O(1)",
+    note: "O(n) when the input is already almost sorted.",
+  },
   input: {
     label: "Numbers to sort",
     hint: "2 to 10 whole numbers from 1 to 99, separated by commas.",
@@ -21,7 +26,9 @@ const lesson: Lesson<number[]> = {
     format: (v) => v.join(", "),
     parse: (text) => {
       const r = parseNumberList(text, { min: 2, max: 10 });
-      return "error" in r ? { error: r.error ?? "Invalid list" } : { value: r.value };
+      return "error" in r
+        ? { error: r.error ?? "Invalid list" }
+        : { value: r.value };
     },
     freeText: true,
   },
@@ -54,6 +61,7 @@ const lesson: Lesson<number[]> = {
 {swap}            j--;
 {cmp}        }
 {outer}    }
+{done}    // a is now sorted in place
 {def}}`,
     cpp: `
 {def}void insertionSort(vector<int>& a) {
@@ -64,6 +72,7 @@ const lesson: Lesson<number[]> = {
 {swap}            j--;
 {cmp}        }
 {outer}    }
+{done}    // a is now sorted in place
 {def}}`,
   },
   trace: (values) => {
@@ -74,7 +83,12 @@ const lesson: Lesson<number[]> = {
     const snap = (marks: Record<number, CellMark>, sortedUpTo: number) => {
       const all: Record<number, CellMark> = {};
       for (let k = 0; k <= sortedUpTo; k++) all[k] = "sorted";
-      return { kind: "array" as const, mode: "bars" as const, items: [...items], marks: { ...all, ...marks } };
+      return {
+        kind: "array" as const,
+        mode: "bars" as const,
+        items: [...items],
+        marks: { ...all, ...marks },
+      };
     };
     const stats = (extra: { name: string; value: string }[] = []) => [
       ...extra,
@@ -119,7 +133,10 @@ const lesson: Lesson<number[]> = {
             line: "cmp",
             text: `The card on the left is bigger, so they trade places.`,
             visual: snap({ [j - 1]: "compare", [j]: "active" }, i),
-            vars: stats([{ name: "i", value: String(i) }, { name: "j", value: String(j) }]),
+            vars: stats([
+              { name: "i", value: String(i) },
+              { name: "j", value: String(j) },
+            ]),
           });
           const next = [...items];
           [next[j - 1], next[j]] = [next[j], next[j - 1]];
@@ -132,7 +149,10 @@ const lesson: Lesson<number[]> = {
             line: "swap",
             text: `${items[j].value} is now at index ${j}.`,
             visual: snap({ [j]: "swap" }, i),
-            vars: stats([{ name: "i", value: String(i) }, { name: "j", value: String(j) }]),
+            vars: stats([
+              { name: "i", value: String(i) },
+              { name: "j", value: String(j) },
+            ]),
           });
         } else {
           frames.push({
@@ -141,7 +161,10 @@ const lesson: Lesson<number[]> = {
             line: "cmp",
             text: `The left neighbour is not bigger, so ${items[j].value} has found its place.`,
             visual: snap({ [j - 1]: "compare", [j]: "found" }, i),
-            vars: stats([{ name: "i", value: String(i) }, { name: "j", value: String(j) }]),
+            vars: stats([
+              { name: "i", value: String(i) },
+              { name: "j", value: String(j) },
+            ]),
           });
           break;
         }

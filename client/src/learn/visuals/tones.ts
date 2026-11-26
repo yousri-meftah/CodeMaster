@@ -2,10 +2,13 @@ import type { CellMark } from "../types";
 
 export const markClasses: Record<CellMark, string> = {
   active: "border-primary bg-primary/15 text-foreground ring-2 ring-primary/40",
-  compare: "border-amber-500 bg-amber-500/15 text-foreground ring-2 ring-amber-500/30",
-  found: "border-emerald-500 bg-emerald-500/20 text-foreground ring-2 ring-emerald-500/40",
+  compare:
+    "border-amber-500 bg-amber-500/15 text-foreground ring-2 ring-amber-500/30",
+  found:
+    "border-emerald-500 bg-emerald-500/20 text-foreground ring-2 ring-emerald-500/40",
   sorted: "border-emerald-500/50 bg-emerald-500/10 text-foreground",
-  pivot: "border-violet-500 bg-violet-500/15 text-foreground ring-2 ring-violet-500/30",
+  pivot:
+    "border-violet-500 bg-violet-500/15 text-foreground ring-2 ring-violet-500/30",
   swap: "border-rose-500 bg-rose-500/15 text-foreground ring-2 ring-rose-500/30",
   dim: "border-border bg-muted/40 text-muted-foreground opacity-40",
 };
@@ -27,4 +30,5 @@ export const legend: { mark: CellMark; label: string }[] = [
   { mark: "swap", label: "Moving" },
   { mark: "found", label: "Found / placed" },
   { mark: "sorted", label: "Settled" },
+  { mark: "pivot", label: "Pivot" },
 ];
