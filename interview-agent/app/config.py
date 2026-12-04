@@ -46,6 +46,8 @@ class AgentSettings(BaseSettings):
     MAX_SESSION_MINUTES: int = 120
     # Seconds of candidate silence before the interviewer checks in once.
     IDLE_CHECKIN_SECONDS: float = 30.0
+    # Words the candidate must say to interrupt the interviewer while it is talking.
+    INTERRUPT_MIN_WORDS: int = 3
     # How long a fetched interview context stays fresh (it carries the remaining time).
     CONTEXT_REFRESH_SECONDS: float = 30.0
     # Before the end of the interview: when to start wrapping up, and when to say goodbye.

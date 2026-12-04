@@ -32,6 +32,9 @@ from pipecat.services.openai.llm import OpenAILLMService
 from pipecat.services.openai.stt import OpenAISTTService
 from pipecat.transcriptions.language import Language
 from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPIWebsocketTransport
+from pipecat.turns.user_mute import MuteUntilFirstBotCompleteUserMuteStrategy
+from pipecat.turns.user_start import MinWordsUserTurnStartStrategy
+from pipecat.turns.user_turn_strategies import UserTurnStrategies
 
 from app.backend import BackendClient, BackendError
 from app.config import AgentSettings
@@ -44,6 +47,7 @@ from app.prompts import (
     build_system_prompt,
     opening_request,
 )
+from app.stt import SpeachesSTTService
 from app.serializer import WIRE_IN_SAMPLE_RATE, WIRE_OUT_SAMPLE_RATE, CodeMasterSerializer
 from app.tts import SpeachesTTSService
 
@@ -180,9 +184,10 @@ async def run_interview(
         ),
     )
 
-    stt = OpenAISTTService(
+    stt = SpeachesSTTService(
         api_key=settings.SPEACHES_API_KEY,
         base_url=settings.SPEACHES_URL,
+        language_code=language,
         settings=OpenAISTTService.Settings(model=settings.stt_model(language), language=Language(language)),
     )
     tts_model, tts_voice, tts_rate = settings.tts_voice(language)
@@ -209,8 +214,15 @@ async def run_interview(
         user_params=LLMUserAggregatorParams(
             # Short VAD stop; the smart-turn model (Pipecat's default stop
             # strategy) decides whether the candidate actually finished.
-            vad_analyzer=SileroVADAnalyzer(params=VADParams(stop_secs=0.2)),
+            vad_analyzer=SileroVADAnalyzer(params=VADParams(confidence=0.75, start_secs=0.3, stop_secs=0.2)),
             user_idle_timeout=settings.IDLE_CHECKIN_SECONDS,
+            # A turn starts on transcribed words, not raw sound: noise and a stray word
+            # no longer cut the interviewer off. While it talks, a few words are needed.
+            user_turn_strategies=UserTurnStrategies(
+                start=[MinWordsUserTurnStartStrategy(min_words=settings.INTERRUPT_MIN_WORDS)]
+            ),
+            # The opening greeting always plays in full.
+            user_mute_strategies=[MuteUntilFirstBotCompleteUserMuteStrategy()],
         ),
     )
 
