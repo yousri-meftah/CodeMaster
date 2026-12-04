@@ -428,5 +428,43 @@ class InterviewLogIn(BaseModel):
     meta: Optional[dict] = None
 
 
+class InterviewTranscriptTurnOut(BaseModel):
+    id: int
+    candidate_id: int
+    role: str
+    text: str
+    language: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AgentTranscriptTurnIn(BaseModel):
+    token: str
+    role: str
+    text: str
+    language: Optional[str] = None
+
+
+class AgentProblemOut(InterviewProblemOut):
+    code: Optional[str] = None
+    code_language: Optional[str] = None
+    code_updated_at: Optional[datetime] = None
+
+
+class AgentContextOut(BaseModel):
+    candidate_id: int
+    interview_id: int
+    title: str
+    description: Optional[str] = None
+    difficulty: Optional[str] = None
+    duration_minutes: int
+    started_at: Optional[datetime] = None
+    expires_at: Optional[datetime] = None
+    instructions: str = ""
+    languages: List[str]
+    problems: List[AgentProblemOut]
+
+
 class InterviewCandidateStatusUpdateIn(BaseModel):
     status: str

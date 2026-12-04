@@ -75,6 +75,25 @@ services:
         aliases:
           - backend
 
+  interview-agent:
+    image: ${CODEMASTER_AGENT_IMAGE:-yousri1/codemaster-interview-agent}:${CODEMASTER_IMAGE_TAG:-latest}
+    container_name: interview-agent
+    pull_policy: always
+    env_file:
+      - ./interview-agent/envs/agent.env
+    environment:
+      - BACKEND_URL=http://backend:8000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      codemaster-backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      homelab:
+        aliases:
+          - interview-agent
+
   codemaster-web:
     image: ${CODEMASTER_WEB_IMAGE:-yousri1/codemaster-web}:${CODEMASTER_IMAGE_TAG:-latest}
     container_name: codemaster-web

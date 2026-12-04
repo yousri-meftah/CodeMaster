@@ -219,6 +219,15 @@ export type InterviewLog = {
   timestamp?: string | null;
 };
 
+export type InterviewTranscriptTurn = {
+  id: number;
+  candidate_id: number;
+  role: "candidate" | "interviewer";
+  text: string;
+  language?: string | null;
+  created_at?: string | null;
+};
+
 export type InterviewMediaSegment = {
   id: number;
   candidate_id: number;
@@ -498,6 +507,7 @@ export const interviewsAPI = {
   getCandidateReview: async (interviewId: number, candidateId: number): Promise<InterviewCandidateReview> => (await api.get(`/interviews/${interviewId}/candidates/${candidateId}`)).data,
   getCandidateSubmissions: async (interviewId: number, candidateId: number): Promise<InterviewSubmission[]> => (await api.get(`/interviews/${interviewId}/candidates/${candidateId}/submissions`)).data,
   getCandidateLogs: async (interviewId: number, candidateId: number): Promise<InterviewLog[]> => (await api.get(`/interviews/${interviewId}/candidates/${candidateId}/logs`)).data,
+  getCandidateTranscript: async (interviewId: number, candidateId: number): Promise<InterviewTranscriptTurn[]> => (await api.get(`/interviews/${interviewId}/candidates/${candidateId}/transcript`)).data,
   getCandidateMedia: async (interviewId: number, candidateId: number): Promise<InterviewMediaSegment[]> => (await api.get(`/interviews/${interviewId}/candidates/${candidateId}/media`)).data,
   getCandidates: async (id: number, params?: { page?: number; page_size?: number; status?: string; search?: string }): Promise<InterviewCandidatesPage> => (await api.get(`/interviews/${id}/candidates`, { params })).data,
   getSubmissions: async (id: number): Promise<InterviewSubmission[]> => (await api.get(`/interviews/${id}/submissions`)).data,

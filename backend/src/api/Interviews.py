@@ -11,6 +11,7 @@ from app.controllers.interviews import (
     get_interview_for_user,
     list_candidate_logs_for_recruiter,
     list_candidate_submissions_for_recruiter,
+    list_candidate_transcript_for_recruiter,
     list_interview_candidates,
     list_interview_logs_for_recruiter,
     list_interview_submissions_for_recruiter,
@@ -34,6 +35,7 @@ from schemas import (
     InterviewOut,
     InterviewResendInviteOut,
     InterviewSubmissionOut,
+    InterviewTranscriptTurnOut,
 )
 
 router = APIRouter()
@@ -114,6 +116,11 @@ def list_candidate_submissions(interview_id: int, candidate_id: int, db: Session
 @router.get("/{interview_id}/candidates/{candidate_id}/logs", response_model=list[InterviewActivityLogOut])
 def list_candidate_logs(interview_id: int, candidate_id: int, db: Session = Depends(get_db), user=Depends(require_recruiter)):
     return list_candidate_logs_for_recruiter(db, interview_id, candidate_id, user)
+
+
+@router.get("/{interview_id}/candidates/{candidate_id}/transcript", response_model=list[InterviewTranscriptTurnOut])
+def list_candidate_transcript(interview_id: int, candidate_id: int, db: Session = Depends(get_db), user=Depends(require_recruiter)):
+    return list_candidate_transcript_for_recruiter(db, interview_id, candidate_id, user)
 
 
 @router.get("/{interview_id}/candidates/{candidate_id}/media", response_model=list[InterviewMediaSegmentOut])

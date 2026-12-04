@@ -3,7 +3,7 @@ from pathlib import Path
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 
-from app.models import Interview, InterviewActivityLog, InterviewCandidate, InterviewMediaSegment, InterviewProblem, InterviewSubmission
+from app.models import Interview, InterviewActivityLog, InterviewCandidate, InterviewMediaSegment, InterviewProblem, InterviewSubmission, InterviewTranscriptTurn
 from app.services.interview import generate_candidate_token, load_interview_or_404, replace_interview_problems, send_candidate_invite
 from config import settings
 
@@ -27,6 +27,7 @@ def _reset_candidate_interview_data(db: Session, candidate: InterviewCandidate) 
     db.query(InterviewSubmission).filter(InterviewSubmission.candidate_id == candidate.id).delete(synchronize_session=False)
     db.query(InterviewActivityLog).filter(InterviewActivityLog.candidate_id == candidate.id).delete(synchronize_session=False)
     db.query(InterviewMediaSegment).filter(InterviewMediaSegment.candidate_id == candidate.id).delete(synchronize_session=False)
+    db.query(InterviewTranscriptTurn).filter(InterviewTranscriptTurn.candidate_id == candidate.id).delete(synchronize_session=False)
 
     for path in segment_paths:
         try:
@@ -359,6 +360,13 @@ def list_candidate_logs_for_recruiter(db: Session, interview_id: int, candidate_
         }
         for row in rows
     ]
+
+
+def list_candidate_transcript_for_recruiter(db: Session, interview_id: int, candidate_id: int, user) -> list[InterviewTranscriptTurn]:
+    interview = load_interview_or_404(db, interview_id)
+    ensure_owner_or_admin(interview, user)
+    candidate = load_candidate_or_404(db, interview_id, candidate_id)
+    return sorted(candidate.transcript_turns, key=lambda row: (row.created_at, row.id))
 
 
 def list_interview_submissions_for_recruiter(db: Session, interview_id: int, user) -> list[dict]:

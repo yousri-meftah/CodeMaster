@@ -109,6 +109,12 @@ class AdminBootstrapConfig(BaseConfig):
     ADMIN_NAME: str = "Administrator"
 
 
+class InterviewAgentConfig(BaseConfig):
+    # Shared secret the interview-agent service sends in X-Agent-Secret.
+    # Empty disables the internal agent endpoints.
+    INTERVIEW_AGENT_SECRET: str = ""
+
+
 class Settings(
     PostgresConfig,
     JwtConfig,
@@ -120,6 +126,7 @@ class Settings(
     AlgoConfig,
     RateLimitConfig,
     AdminBootstrapConfig,
+    InterviewAgentConfig,
 ):
     pass
 

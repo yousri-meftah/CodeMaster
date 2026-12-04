@@ -32,6 +32,7 @@ const InterviewEntryPage = lazy(() => import("@/pages/interview-entry-page"));
 const InterviewSessionPage = lazy(() => import("@/pages/interview-session-page"));
 const InterviewThankYouPage = lazy(() => import("@/pages/interview-thank-you-page"));
 const NotFound = lazy(() => import("@/pages/not-found"));
+const DevAiInterviewerPage = import.meta.env.DEV ? lazy(() => import("@/pages/dev-ai-interviewer-page")) : null;
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 
@@ -84,6 +85,7 @@ function Router() {
               <ProtectedRoute path="/interviews/:id/candidates/:candidateId" component={InterviewCandidateReviewPage} requireRole="recruiter" />
               <ProtectedRoute path="/interviews/:id" component={InterviewDetailPage} requireRole="recruiter" />
               <ProtectedRoute path="/admin" component={AdminPage} requireRole="admin" />
+              {DevAiInterviewerPage && <Route path="/dev/ai-interviewer" component={DevAiInterviewerPage} />}
               <Route component={NotFound} />
             </Switch>
           </Suspense>

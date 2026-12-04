@@ -12,6 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { aiInterviewerConfig } from "@/components/interviews/ai-interviewer/AiInterviewerPanel";
+import type { InterviewerLanguage } from "@/components/interviews/ai-interviewer/voice-client";
 
 type ProblemOption = {
   id: number;
@@ -28,7 +30,38 @@ type InterviewFormState = {
   status: string;
   antiCheat: boolean;
   navigation: string;
+  aiEnabled: boolean;
+  aiInstructions: string;
+  aiLanguages: InterviewerLanguage[];
 };
+
+const AI_LANGUAGE_OPTIONS: { code: InterviewerLanguage; label: string }[] = [
+  { code: "en", label: "English" },
+  { code: "fr", label: "French" },
+  { code: "ar", label: "Arabic (Tunisian)" },
+];
+
+function readAiSettings(settings: Record<string, unknown> | undefined) {
+  const ai = aiInterviewerConfig(settings);
+  const raw = (settings?.ai_interviewer ?? {}) as { instructions?: unknown };
+  return {
+    aiEnabled: ai.enabled,
+    aiInstructions: typeof raw.instructions === "string" ? raw.instructions : "",
+    aiLanguages: ai.languages,
+  };
+}
+
+function buildSettings(form: InterviewFormState) {
+  return {
+    anti_cheat: form.antiCheat,
+    navigation: form.navigation,
+    ai_interviewer: {
+      enabled: form.aiEnabled,
+      instructions: form.aiInstructions.trim(),
+      languages: form.aiLanguages,
+    },
+  };
+}
 
 const InterviewCreatePage = () => {
   const params = useParams<{ id?: string }>();
@@ -46,6 +79,9 @@ const InterviewCreatePage = () => {
     status: "draft",
     antiCheat: true,
     navigation: "restricted",
+    aiEnabled: false,
+    aiInstructions: "",
+    aiLanguages: ["en", "fr", "ar"],
   });
 
   const { data: problemsPage, isLoading } = useQuery<{ items: ProblemOption[]; total: number; page: number; page_size: number }>({
@@ -90,6 +126,7 @@ const InterviewCreatePage = () => {
       status: existingInterview.status,
       antiCheat: Boolean((existingInterview.settings as Record<string, unknown>)?.anti_cheat ?? true),
       navigation: String((existingInterview.settings as Record<string, unknown>)?.navigation ?? "restricted"),
+      ...readAiSettings(existingInterview.settings as Record<string, unknown>),
     });
     setSelectedProblemIds(
       [...existingInterview.problems]
@@ -108,10 +145,7 @@ const InterviewCreatePage = () => {
             duration_minutes: Number(form.duration_minutes),
             availability_days: Number(form.availability_days),
             status: form.status,
-            settings: {
-              anti_cheat: form.antiCheat,
-              navigation: form.navigation,
-            },
+            settings: buildSettings(form),
             problems: selectedProblemIds.map((problemId, index) => ({ problem_id: problemId, order: index })),
           })
         : interviewsAPI.create({
@@ -121,10 +155,7 @@ const InterviewCreatePage = () => {
             duration_minutes: Number(form.duration_minutes),
             availability_days: Number(form.availability_days),
             status: form.status,
-            settings: {
-              anti_cheat: form.antiCheat,
-              navigation: form.navigation,
-            },
+            settings: buildSettings(form),
             problems: selectedProblemIds.map((problemId, index) => ({ problem_id: problemId, order: index })),
           }),
     onSuccess: (created) => {
@@ -250,6 +281,58 @@ const InterviewCreatePage = () => {
                 <label className="text-sm font-medium">Navigation Rule</label>
                 <Input value={form.navigation} onChange={(event) => setForm((prev) => ({ ...prev, navigation: event.target.value }))} />
               </div>
+            </div>
+            <div className="space-y-3 rounded-lg border px-4 py-3">
+              <label className="flex items-center gap-3 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  checked={form.aiEnabled}
+                  onChange={(event) => setForm((prev) => ({ ...prev, aiEnabled: event.target.checked }))}
+                />
+                AI voice interviewer
+              </label>
+              <p className="text-xs text-muted-foreground">
+                Candidates can talk through their solution with an AI interviewer that asks follow-up questions about
+                their code. The conversation transcript appears in the candidate review.
+              </p>
+              {form.aiEnabled && (
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <span className="text-sm font-medium">Languages candidates can choose</span>
+                    <div className="flex flex-wrap gap-4">
+                      {AI_LANGUAGE_OPTIONS.map((option) => (
+                        <label key={option.code} className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={form.aiLanguages.includes(option.code)}
+                            onChange={(event) =>
+                              setForm((prev) => {
+                                const next = event.target.checked
+                                  ? [...prev.aiLanguages, option.code]
+                                  : prev.aiLanguages.filter((code) => code !== option.code);
+                                return { ...prev, aiLanguages: next.length ? next : prev.aiLanguages };
+                              })
+                            }
+                          />
+                          {option.label}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium" htmlFor="ai-instructions">
+                      Instructions for the interviewer (optional)
+                    </label>
+                    <Textarea
+                      id="ai-instructions"
+                      placeholder="For example: focus on time complexity and edge cases; be encouraging with junior candidates."
+                      maxLength={1500}
+                      value={form.aiInstructions}
+                      onChange={(event) => setForm((prev) => ({ ...prev, aiInstructions: event.target.value }))}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>

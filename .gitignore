@@ -15,3 +15,4 @@ client/.env
 client/.env.*
 Kubernetes/secrets/*.yaml
 !Kubernetes/secrets/*.yaml.example
+interview-agent/envs/agent.env

@@ -1,0 +1,5 @@
+pipecat-ai[silero,openai,websocket,local-smart-turn-v3]==1.17.0
+fastapi==0.115.12
+uvicorn[standard]>=0.30
+httpx>=0.27
+pydantic-settings>=2.4

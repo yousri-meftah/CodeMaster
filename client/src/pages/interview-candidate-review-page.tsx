@@ -9,6 +9,8 @@ import {
   formatEventLabel,
   useCandidateReviewData,
 } from "@/components/interviews/candidate-review-shared";
+import AiTranscriptCard from "@/components/interviews/ai-interviewer/AiTranscriptCard";
+import { aiInterviewerConfig } from "@/components/interviews/ai-interviewer/AiInterviewerPanel";
 
 const InterviewCandidateReviewPage = () => {
   const params = useParams<{ id: string; candidateId: string }>();
@@ -169,6 +171,10 @@ const InterviewCandidateReviewPage = () => {
             </div>
           </CardContent>
         </Card>
+
+        {aiInterviewerConfig(interview.settings as Record<string, unknown>).enabled && (
+          <AiTranscriptCard interviewId={interviewId} candidateId={candidateId} className="xl:col-span-12" />
+        )}
 
         <Card className="xl:col-span-12">
           <CardHeader className="border-b bg-card/60">
