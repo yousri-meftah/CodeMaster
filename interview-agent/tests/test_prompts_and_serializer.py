@@ -114,3 +114,18 @@ def test_llm_sends_reasoning_effort_only_when_configured():
     llm = build_llm(AgentSettings(_env_file=None, LLM_REASONING_EFFORT="none"))
     assert llm._settings.extra == {"reasoning_effort": "none"}
     assert build_llm(AgentSettings(_env_file=None, LLM_REASONING_EFFORT=""))._settings.extra == {}
+
+
+def test_stt_drops_whisper_noise_hallucinations():
+    from app.stt import clean_transcript, confident_text
+
+    assert clean_transcript("Thank you. Thank you very much.") == ""
+    assert clean_transcript("Thank you. Yes, but what are the questions? Thank you.") == "Yes, but what are the questions?"
+    assert clean_transcript("I use a cache. I use a cache. It is fast.") == "I use a cache. It is fast."
+    payload = {"segments": [
+        {"text": " I would index the column.", "no_speech_prob": 0.1, "avg_logprob": -0.3, "compression_ratio": 1.2},
+        {"text": " Thank you.", "no_speech_prob": 0.9, "avg_logprob": -0.2, "compression_ratio": 1.0},
+        {"text": " sorry sorry sorry", "no_speech_prob": 0.1, "avg_logprob": -0.2, "compression_ratio": 3.1},
+    ]}
+    assert confident_text(payload) == "I would index the column."
+    assert confident_text({"text": "plain"}) == "plain"

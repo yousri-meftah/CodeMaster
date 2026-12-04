@@ -45,6 +45,11 @@ export type VoiceClientCallbacks = {
 const MIC_SAMPLE_RATE = 16000;
 const AGENT_SAMPLE_RATE = 24000;
 const MIC_FRAME_SAMPLES = 320; // 20 ms at 16 kHz
+// While the interviewer is talking, only loud, close speech passes to the agent:
+// the interviewer's own voice leaking back from speakers is quieter and is sent as silence.
+const BARGE_IN_RMS = 0.05;
+// Keep sending speech for a moment once it passes the gate, so words are not chopped.
+const BARGE_IN_HOLD_MS = 600;
 
 // Runs on the audio thread: downsamples the microphone to 16 kHz mono PCM16
 // and posts 20 ms frames to the main thread.
@@ -97,6 +102,8 @@ export class InterviewVoiceClient {
   private playing = new Set<AudioBufferSourceNode>();
   private closedByUs = false;
   private muted = false;
+  private gateOpenUntil = 0;
+  private readonly silentFrame = new ArrayBuffer(MIC_FRAME_SAMPLES * 2);
 
   /** Analysers the UI reads to animate the interviewer and microphone levels. */
   agentAnalyser: AnalyserNode | null = null;
@@ -202,7 +209,7 @@ export class InterviewVoiceClient {
     this.micAnalyser.smoothingTimeConstant = 0.6;
     this.capture = new AudioWorkletNode(context, "pcm-capture");
     this.capture.port.onmessage = (event: MessageEvent<ArrayBuffer>) => {
-      if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(event.data);
+      if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(this.gate(event.data));
     };
     this.micSource.connect(this.micAnalyser);
     this.micSource.connect(this.capture);
@@ -210,6 +217,21 @@ export class InterviewVoiceClient {
     const sink = context.createGain();
     sink.gain.value = 0;
     this.capture.connect(sink).connect(context.destination);
+  }
+
+  /** Echo gate: while interviewer audio is playing, pass the mic only for loud speech. */
+  private gate(frame: ArrayBuffer): ArrayBuffer {
+    if (this.pendingPlaybackMs() <= 0) return frame;
+    const now = performance.now();
+    if (now < this.gateOpenUntil) return frame;
+    const pcm = new Int16Array(frame);
+    let sum = 0;
+    for (let i = 0; i < pcm.length; i++) sum += (pcm[i] / 0x8000) ** 2;
+    if (Math.sqrt(sum / pcm.length) >= BARGE_IN_RMS) {
+      this.gateOpenUntil = now + BARGE_IN_HOLD_MS;
+      return frame;
+    }
+    return this.silentFrame;
   }
 
   private setupPlayback(context: AudioContext): void {
