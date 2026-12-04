@@ -89,3 +89,11 @@ async def test_serializer_audio_out_interrupt_and_events():
     assert json.loads(await serializer.serialize(InterruptionFrame())) == {"type": "interrupt"}
     event = await serializer.serialize(OutputTransportMessageUrgentFrame(message={"type": "state", "state": "speaking"}))
     assert json.loads(event) == {"type": "state", "state": "speaking"}
+
+
+def test_llm_sends_reasoning_effort_only_when_configured():
+    from app.bot import build_llm
+
+    llm = build_llm(AgentSettings(_env_file=None, LLM_REASONING_EFFORT="none"))
+    assert llm._settings.extra == {"reasoning_effort": "none"}
+    assert build_llm(AgentSettings(_env_file=None, LLM_REASONING_EFFORT=""))._settings.extra == {}

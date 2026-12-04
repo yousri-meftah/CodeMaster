@@ -91,6 +91,20 @@ class StateReporter(FrameProcessor):
             await self.push_frame(_event(event), FrameDirection.DOWNSTREAM)
 
 
+def build_llm(settings: AgentSettings) -> OpenAILLMService:
+    extra = {"reasoning_effort": settings.LLM_REASONING_EFFORT} if settings.LLM_REASONING_EFFORT else {}
+    return OpenAILLMService(
+        api_key=settings.LLM_API_KEY,
+        base_url=settings.LLM_BASE_URL,
+        settings=OpenAILLMService.Settings(
+            model=settings.LLM_MODEL,
+            temperature=settings.LLM_TEMPERATURE,
+            max_tokens=settings.LLM_MAX_TOKENS,
+            extra=extra,
+        ),
+    )
+
+
 def _session_timeout_seconds(context: dict, settings: AgentSettings) -> int:
     cap = settings.MAX_SESSION_MINUTES * 60
     expires_at = context.get("expires_at")
@@ -140,15 +154,7 @@ async def run_interview(
         voice=tts_voice,
         sample_rate=tts_rate,
     )
-    llm = OpenAILLMService(
-        api_key=settings.LLM_API_KEY,
-        base_url=settings.LLM_BASE_URL,
-        settings=OpenAILLMService.Settings(
-            model=settings.LLM_MODEL,
-            temperature=settings.LLM_TEMPERATURE,
-            max_tokens=settings.LLM_MAX_TOKENS,
-        ),
-    )
+    llm = build_llm(settings)
 
     llm_context = LLMContext(messages=[{"role": "system", "content": build_system_prompt(context, language)}])
     aggregators = LLMContextAggregatorPair(

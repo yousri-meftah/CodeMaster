@@ -34,7 +34,10 @@ class AgentSettings(BaseSettings):
     # (https://generativelanguage.googleapis.com/v1beta/openai/).
     LLM_BASE_URL: str = "http://host.docker.internal:11434/v1"
     LLM_API_KEY: str = "not-needed"
-    LLM_MODEL: str = "llama3.1"
+    LLM_MODEL: str = "qwen3.5:9b"
+    # Sent as the request's reasoning_effort when set. "none" turns thinking off for
+    # reasoning models such as qwen3.5; with thinking on, short replies come back empty.
+    LLM_REASONING_EFFORT: str = "none"
     LLM_TEMPERATURE: float = 0.6
     LLM_MAX_TOKENS: int = 300
 
