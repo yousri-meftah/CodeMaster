@@ -60,14 +60,32 @@ def _event(payload: dict) -> OutputTransportMessageUrgentFrame:
 _background_tasks: set[asyncio.Task] = set()
 
 
+def trim_history(context: LLMContext, max_history: int) -> None:
+    """Keep the system prompt and the last max_history messages, so long interviews stay fast.
+
+    The cut never starts on an assistant message, so the history always opens with the
+    candidate (or an instruction). The evaluation uses the full transcript, not this context.
+    """
+    messages = context.messages
+    system = [m for m in messages[:1] if m.get("role") == "system"]
+    rest = messages[len(system):]
+    if max_history <= 0 or len(rest) <= max_history:
+        return
+    rest = rest[-max_history:]
+    while rest and rest[0].get("role") == "assistant":
+        rest = rest[1:]
+    context.set_messages(system + rest)
+
+
 class ContextRefresher(FrameProcessor):
     """Before every LLM call, rewrite the system prompt (it carries the remaining time)."""
 
-    def __init__(self, backend: BackendClient, language: str, max_age: float):
+    def __init__(self, backend: BackendClient, language: str, max_age: float, max_history: int):
         super().__init__()
         self._backend = backend
         self._language = language
         self._max_age = max_age
+        self._max_history = max_history
 
     async def process_frame(self, frame: Frame, direction: FrameDirection):
         await super().process_frame(frame, direction)
@@ -79,6 +97,7 @@ class ContextRefresher(FrameProcessor):
                     messages[0]["content"] = build_system_prompt(ctx, self._language)
             except (BackendError, Exception) as exc:  # keep the previous prompt and carry on
                 logger.warning(f"Context refresh failed, using previous prompt: {exc}")
+            trim_history(frame.context, self._max_history)
         await self.push_frame(frame, direction)
 
 
@@ -231,7 +250,7 @@ async def run_interview(
             transport.input(),
             stt,
             aggregators.user(),
-            ContextRefresher(backend, language, settings.CONTEXT_REFRESH_SECONDS),
+            ContextRefresher(backend, language, settings.CONTEXT_REFRESH_SECONDS, settings.LLM_MAX_HISTORY_MESSAGES),
             llm,
             tts,
             StateReporter(),

@@ -40,6 +40,12 @@ class AgentSettings(BaseSettings):
     LLM_REASONING_EFFORT: str = "none"
     LLM_TEMPERATURE: float = 0.6
     LLM_MAX_TOKENS: int = 300
+    # Messages kept in the LLM context besides the system prompt. Older ones are dropped
+    # so a long interview fits a small context window; 0 keeps everything.
+    LLM_MAX_HISTORY_MESSAGES: int = 40
+    # Load the speech and language models when the agent starts, so the first
+    # candidate does not wait for a cold start.
+    WARMUP_ENABLED: bool = True
 
     # Session behaviour.
     MAX_CONCURRENT_SESSIONS: int = 3
