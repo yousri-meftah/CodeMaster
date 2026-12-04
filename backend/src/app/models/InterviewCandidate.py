@@ -26,3 +26,4 @@ class InterviewCandidate(Base):
     submissions = relationship("InterviewSubmission", back_populates="candidate", cascade="all, delete-orphan")
     activity_logs = relationship("InterviewActivityLog", back_populates="candidate", cascade="all, delete-orphan")
     media_segments = relationship("InterviewMediaSegment", back_populates="candidate", cascade="all, delete-orphan")
+    transcript_turns = relationship("InterviewTranscriptTurn", back_populates="candidate", cascade="all, delete-orphan")

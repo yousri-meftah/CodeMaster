@@ -55,6 +55,17 @@ jobs:
             type=ref,event=tag
             type=sha
 
+      - name: Extract interview agent metadata
+        id: agent_meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.DOCKERHUB_NAMESPACE }}/codemaster-interview-agent
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=ref,event=branch
+            type=ref,event=tag
+            type=sha
+
       - name: Build and push backend image
         uses: docker/build-push-action@v6
         with:
@@ -74,6 +85,15 @@ jobs:
           push: true
           tags: ${{ steps.web_meta.outputs.tags }}
           labels: ${{ steps.web_meta.outputs.labels }}
+      - name: Build and push interview agent image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./interview-agent
+          file: ./interview-agent/Dockerfile
+          push: true
+          tags: ${{ steps.agent_meta.outputs.tags }}
+          labels: ${{ steps.agent_meta.outputs.labels }}
+
       - name: Trigger Jenkins CD
         env:
           JENKINS_URL: ${{ secrets.JENKINS_URL }}

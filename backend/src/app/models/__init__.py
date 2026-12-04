@@ -24,3 +24,4 @@ from .InterviewActivityLog import InterviewActivityLog
 from .OAuthAccount import OAuthAccount
 from .RefreshToken import RefreshToken
 from .InterviewMediaSegment import InterviewMediaSegment
+from .InterviewTranscriptTurn import InterviewTranscriptTurn

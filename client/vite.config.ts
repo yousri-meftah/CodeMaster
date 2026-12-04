@@ -16,6 +16,11 @@ export default defineConfig({
         changeOrigin: false,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
+      '/agent': {
+        target: process.env.VITE_AGENT_PROXY_TARGET ?? 'http://localhost:8100',
+        ws: true,
+        rewrite: (path) => path.replace(/^\/agent/, ''),
+      },
     },
   },
 }); 
