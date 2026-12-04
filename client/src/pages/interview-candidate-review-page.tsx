@@ -10,7 +10,8 @@ import {
   useCandidateReviewData,
 } from "@/components/interviews/candidate-review-shared";
 import AiTranscriptCard from "@/components/interviews/ai-interviewer/AiTranscriptCard";
-import { aiInterviewerConfig } from "@/components/interviews/ai-interviewer/AiInterviewerPanel";
+import AiEvaluationCard from "@/components/interviews/ai-interviewer/AiEvaluationCard";
+import { interviewMode } from "@/components/interviews/ai-interviewer/config";
 
 const InterviewCandidateReviewPage = () => {
   const params = useParams<{ id: string; candidateId: string }>();
@@ -48,6 +49,8 @@ const InterviewCandidateReviewPage = () => {
     submission: candidateSubmissions.find((item) => item.problem_id === problem.id) ?? null,
   }));
 
+  const isAiInterview = interviewMode(interview.settings as Record<string, unknown>) === "ai";
+
   return (
     <div className="space-y-6">
       <CandidateReviewShell
@@ -62,6 +65,14 @@ const InterviewCandidateReviewPage = () => {
       />
 
       <div className="grid gap-6 xl:grid-cols-12">
+        {isAiInterview ? (
+          <AiEvaluationCard
+            evaluation={candidate.ai_evaluation}
+            evaluatedAt={candidate.ai_evaluated_at}
+            submitted={Boolean(candidate.submitted_at)}
+            className="xl:col-span-7"
+          />
+        ) : (
         <Card className="overflow-hidden xl:col-span-7">
           <CardHeader className="border-b bg-card/60">
             <CardTitle>Problem Map</CardTitle>
@@ -124,6 +135,7 @@ const InterviewCandidateReviewPage = () => {
             </Table>
           </CardContent>
         </Card>
+        )}
 
         <Card className="xl:col-span-5">
           <CardHeader className="border-b bg-card/60">
@@ -172,10 +184,11 @@ const InterviewCandidateReviewPage = () => {
           </CardContent>
         </Card>
 
-        {aiInterviewerConfig(interview.settings as Record<string, unknown>).enabled && (
+        {isAiInterview && (
           <AiTranscriptCard interviewId={interviewId} candidateId={candidateId} className="xl:col-span-12" />
         )}
 
+        {!isAiInterview && (
         <Card className="xl:col-span-12">
           <CardHeader className="border-b bg-card/60">
             <CardTitle>Saved Code</CardTitle>
@@ -215,6 +228,7 @@ const InterviewCandidateReviewPage = () => {
             )}
           </CardContent>
         </Card>
+        )}
       </div>
     </div>
   );
