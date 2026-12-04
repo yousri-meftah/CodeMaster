@@ -401,6 +401,16 @@ const InterviewDetailPage = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
+                {aiInterviewConfig(interview.settings as Record<string, unknown>).questions.length > 0 && (
+                  <>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Questions</p>
+                    <ol className="list-decimal space-y-1 pl-5 text-sm">
+                      {aiInterviewConfig(interview.settings as Record<string, unknown>).questions.map((question) => (
+                        <li key={question}>{question}</li>
+                      ))}
+                    </ol>
+                  </>
+                )}
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Topics</p>
                 <div className="flex flex-wrap gap-2">
                   {aiInterviewConfig(interview.settings as Record<string, unknown>).topics.map((topic) => (

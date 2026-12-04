@@ -12,7 +12,7 @@ def agent_secret(monkeypatch):
     return {"X-Agent-Secret": AGENT_SECRET}
 
 
-def _ai_payload(problems=None, topics=None):
+def _ai_payload(problems=None, topics=None, questions=None):
     return {
         "title": "AI Screening",
         "description": "Voice interview",
@@ -23,6 +23,7 @@ def _ai_payload(problems=None, topics=None):
             "ai_interviewer": {
                 "role": "Backend developer",
                 "topics": ["REST APIs", "  ", "SQL"] if topics is None else topics,
+                "questions": ["Tell me about a bug you fixed.", ""] if questions is None else questions,
                 "instructions": "Focus on trade-offs.",
                 "languages": ["en", "fr", "xx"],
             },
@@ -86,6 +87,7 @@ def test_agent_context_for_ai_interview(client, db_session, agent_secret):
     assert body["mode"] == "ai"
     assert body["role"] == "Backend developer"
     assert body["topics"] == ["REST APIs", "SQL"]
+    assert body["questions"] == ["Tell me about a bug you fixed."]
     assert body["instructions"] == "Focus on trade-offs."
     assert body["languages"] == ["en", "fr"]
     assert body["problems"] == []
@@ -101,8 +103,10 @@ def test_agent_context_for_ai_interview(client, db_session, agent_secret):
 
 def test_ai_interview_validation(client, db_session):
     recruiter_headers = _create_recruiter(client, db_session)
-    no_topics = client.post("/interviews/", json=_ai_payload(topics=[" "]), headers=recruiter_headers)
+    no_topics = client.post("/interviews/", json=_ai_payload(topics=[" "], questions=[]), headers=recruiter_headers)
     assert no_topics.status_code == 400
+    only_questions = client.post("/interviews/", json=_ai_payload(topics=[], questions=["Why us?"]), headers=recruiter_headers)
+    assert only_questions.status_code == 200
     coding_without_problems = client.post("/interviews/", json={**_ai_payload(), "settings": {}}, headers=recruiter_headers)
     assert coding_without_problems.status_code == 400
 

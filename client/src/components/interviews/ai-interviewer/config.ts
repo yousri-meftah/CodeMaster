@@ -5,6 +5,7 @@ export type InterviewMode = "coding" | "ai";
 export type AiInterviewConfig = {
   role: string;
   topics: string[];
+  questions: string[];
   instructions: string;
   languages: InterviewerLanguage[];
 };
@@ -28,9 +29,11 @@ export function aiInterviewConfig(settings: Record<string, unknown> | undefined 
     ? (raw.languages.filter((code) => AI_LANGUAGES.includes(code as InterviewerLanguage)) as InterviewerLanguage[])
     : AI_LANGUAGES;
   const topics = Array.isArray(raw.topics) ? raw.topics.map((topic) => String(topic).trim()).filter(Boolean) : [];
+  const questions = Array.isArray(raw.questions) ? raw.questions.map((q) => String(q).trim()).filter(Boolean) : [];
   return {
     role: typeof raw.role === "string" ? raw.role : "",
     topics,
+    questions,
     instructions: typeof raw.instructions === "string" ? raw.instructions : "",
     languages: languages.length ? languages : AI_LANGUAGES,
   };

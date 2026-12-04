@@ -21,6 +21,7 @@ CONTEXT = {
     "title": "Backend Screening",
     "role": "Backend developer",
     "topics": ["REST APIs", "SQL"],
+    "questions": ["Tell me about a bug you fixed.", "Why this role?"],
     "instructions": "Ask about trade-offs.",
     "duration_minutes": 20,
     "expires_at": (NOW + timedelta(minutes=30)).isoformat(),
@@ -32,6 +33,8 @@ def test_prompt_includes_role_topics_time_and_recruiter_instructions():
     assert "Backend Screening" in prompt
     assert "Backend developer" in prompt
     assert "REST APIs; SQL" in prompt
+    assert "Q1: Tell me about a bug you fixed. | Q2: Why this role?" in prompt
+    assert "roughly 5 minutes per question or topic" in prompt
     assert "Ask about trade-offs." in prompt
     assert "About 30 minutes remain" in prompt
     assert "Speak English." in prompt

@@ -33,6 +33,7 @@ type InterviewFormState = {
   mode: InterviewMode;
   aiRole: string;
   aiTopics: string;
+  aiQuestions: string;
   aiInstructions: string;
   aiLanguages: InterviewerLanguage[];
 };
@@ -43,6 +44,7 @@ function readAiSettings(settings: Record<string, unknown> | undefined) {
     mode: interviewMode(settings),
     aiRole: ai.role,
     aiTopics: ai.topics.join("\n"),
+    aiQuestions: ai.questions.join("\n"),
     aiInstructions: ai.instructions,
     aiLanguages: ai.languages,
   };
@@ -55,6 +57,13 @@ function parseTopics(text: string) {
     .filter(Boolean);
 }
 
+function parseQuestions(text: string) {
+  return text
+    .split("\n")
+    .map((question) => question.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())
+    .filter(Boolean);
+}
+
 function buildSettings(form: InterviewFormState) {
   const base = { anti_cheat: form.antiCheat, navigation: form.navigation, mode: form.mode };
   if (form.mode !== "ai") return base;
@@ -63,6 +72,7 @@ function buildSettings(form: InterviewFormState) {
     ai_interviewer: {
       role: form.aiRole.trim(),
       topics: parseTopics(form.aiTopics),
+      questions: parseQuestions(form.aiQuestions),
       instructions: form.aiInstructions.trim(),
       languages: form.aiLanguages,
     },
@@ -103,6 +113,7 @@ const InterviewCreatePage = () => {
     mode: "coding",
     aiRole: "",
     aiTopics: "",
+    aiQuestions: "",
     aiInstructions: "",
     aiLanguages: [...AI_LANGUAGES],
   });
@@ -237,7 +248,9 @@ const InterviewCreatePage = () => {
           onClick={() => saveMutation.mutate()}
           disabled={
             !form.title.trim() ||
-            (isAiMode ? parseTopics(form.aiTopics).length === 0 : selectedProblemIds.length === 0) ||
+            (isAiMode
+              ? parseTopics(form.aiTopics).length + parseQuestions(form.aiQuestions).length === 0
+              : selectedProblemIds.length === 0) ||
             saveMutation.isPending ||
             isLoadingInterview
           }
@@ -360,7 +373,21 @@ const InterviewCreatePage = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium" htmlFor="ai-topics">Topics, one per line</label>
+                  <label className="text-sm font-medium" htmlFor="ai-questions">Questions to ask, one per line</label>
+                  <Textarea
+                    id="ai-questions"
+                    rows={6}
+                    placeholder={"Tell me about a bug that took you a long time to fix.\nHow would you design a URL shortener?\nWhy do you want to join us?"}
+                    value={form.aiQuestions}
+                    onChange={(event) => setForm((prev) => ({ ...prev, aiQuestions: event.target.value }))}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    The AI asks every question in this order, in its own words, and follows up on the answers to dig deeper.
+                    Candidates don't see this list.
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium" htmlFor="ai-topics">Topics to explore, one per line</label>
                   <Textarea
                     id="ai-topics"
                     rows={6}
@@ -369,8 +396,8 @@ const InterviewCreatePage = () => {
                     onChange={(event) => setForm((prev) => ({ ...prev, aiTopics: event.target.value }))}
                   />
                   <p className="text-xs text-muted-foreground">
-                    {parseTopics(form.aiTopics).length} topic{parseTopics(form.aiTopics).length === 1 ? "" : "s"}, covered in this order
-                    and spread across the {form.duration_minutes || 0} minutes. Each one gets a 1–5 score in the evaluation.
+                    The AI asks its own questions about these. Add at least one question or topic. Each topic gets a 1–5 score
+                    in the evaluation (each question, when there are no topics).
                   </p>
                 </div>
                 <div className="space-y-2">
