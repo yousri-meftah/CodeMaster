@@ -473,6 +473,7 @@ class AgentContextOut(BaseModel):
     mode: str = "ai"
     role: str = ""
     topics: List[str] = Field(default_factory=list)
+    questions: List[str] = Field(default_factory=list)
     candidate_turns: int = 0
     transcript: List[AgentTranscriptTurnBrief] = Field(default_factory=list)
     problems: List[AgentProblemOut] = Field(default_factory=list)

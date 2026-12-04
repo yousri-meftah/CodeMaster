@@ -21,6 +21,8 @@ TRANSCRIPT_ROLES = {"candidate", "interviewer"}
 MAX_TURN_CHARS = 8000
 MAX_TOPICS = 15
 MAX_TOPIC_CHARS = 200
+MAX_QUESTIONS = 20
+MAX_QUESTION_CHARS = 500
 MAX_ROLE_CHARS = 200
 MAX_INSTRUCTIONS_CHARS = 4000
 MAX_CONTEXT_TRANSCRIPT_TURNS = 200
@@ -42,10 +44,12 @@ def ai_interviewer_settings(interview_settings: dict | None) -> dict:
     raw = (interview_settings or {}).get("ai_interviewer") or {}
     languages = [lang for lang in (raw.get("languages") or SUPPORTED_LANGUAGES) if lang in SUPPORTED_LANGUAGES]
     topics = [str(topic).strip()[:MAX_TOPIC_CHARS] for topic in (raw.get("topics") or []) if str(topic).strip()]
+    questions = [str(q).strip()[:MAX_QUESTION_CHARS] for q in (raw.get("questions") or []) if str(q).strip()]
     return {
         "enabled": interview_mode(interview_settings) == "ai",
         "role": (raw.get("role") or "").strip()[:MAX_ROLE_CHARS],
         "topics": topics[:MAX_TOPICS],
+        "questions": questions[:MAX_QUESTIONS],
         "instructions": (raw.get("instructions") or "").strip()[:MAX_INSTRUCTIONS_CHARS],
         "languages": languages or list(SUPPORTED_LANGUAGES),
     }
@@ -58,9 +62,11 @@ def normalize_interview_settings(raw_settings: dict | None, problems: list) -> d
     result["mode"] = mode
     if mode == "ai":
         ai = ai_interviewer_settings(result)
-        if not ai["topics"]:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="An AI interview needs at least one topic")
-        result["ai_interviewer"] = {key: ai[key] for key in ("role", "topics", "instructions", "languages")}
+        if not ai["topics"] and not ai["questions"]:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="An AI interview needs at least one topic or question"
+            )
+        result["ai_interviewer"] = {key: ai[key] for key in ("role", "topics", "questions", "instructions", "languages")}
     else:
         result.pop("ai_interviewer", None)
         if not problems:
@@ -104,6 +110,7 @@ def build_agent_context(*, db: Session, token: str, include_transcript: bool = F
         "mode": "ai",
         "role": ai["role"],
         "topics": ai["topics"],
+        "questions": ai["questions"],
         "instructions": ai["instructions"],
         "languages": ai["languages"],
         "candidate_turns": sum(1 for turn in turns if turn.role == "candidate"),

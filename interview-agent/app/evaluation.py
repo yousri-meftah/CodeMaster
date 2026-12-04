@@ -8,7 +8,7 @@ import httpx
 from loguru import logger
 
 from app.config import AgentSettings
-from app.prompts import build_evaluation_messages
+from app.prompts import build_evaluation_messages, scored_items
 
 MIN_CANDIDATE_TURNS = 2
 
@@ -86,7 +86,7 @@ async def generate_evaluation(
             except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
                 logger.warning(f"Evaluation request failed (attempt {attempt + 1}): {exc}")
                 continue
-            evaluation = parse_evaluation(content, list(context.get("topics") or []))
+            evaluation = parse_evaluation(content, scored_items(context))
             if evaluation:
                 return evaluation
             logger.warning(f"Evaluation reply was not usable JSON (attempt {attempt + 1})")
