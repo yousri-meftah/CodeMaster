@@ -45,9 +45,14 @@ class AgentSettings(BaseSettings):
     MAX_CONCURRENT_SESSIONS: int = 3
     MAX_SESSION_MINUTES: int = 120
     # Seconds of candidate silence before the interviewer checks in once.
-    IDLE_CHECKIN_SECONDS: float = 75.0
-    # How long a fetched interview context (with the candidate's code) stays fresh.
-    CONTEXT_REFRESH_SECONDS: float = 3.0
+    IDLE_CHECKIN_SECONDS: float = 30.0
+    # How long a fetched interview context stays fresh (it carries the remaining time).
+    CONTEXT_REFRESH_SECONDS: float = 30.0
+    # Before the end of the interview: when to start wrapping up, and when to say goodbye.
+    WRAP_UP_SECONDS_BEFORE_END: int = 120
+    CLOSING_SECONDS_BEFORE_END: int = 25
+    # Write an evaluation for the recruiter when the call ends.
+    EVALUATION_ENABLED: bool = True
     # Comma-separated browser origins allowed to open the WebSocket. Empty allows all.
     ALLOWED_ORIGINS: str = ""
 

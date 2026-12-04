@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
+from sqlalchemy import JSON, Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
@@ -21,6 +21,9 @@ class InterviewCandidate(Base):
     submitted_at = Column(DateTime(timezone=True), nullable=True)
     last_seen_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+    # Written by the AI interviewer after an AI interview: summary, strengths, scores.
+    ai_evaluation = Column(JSON, nullable=True)
+    ai_evaluated_at = Column(DateTime(timezone=True), nullable=True)
 
     interview = relationship("Interview", back_populates="candidates")
     submissions = relationship("InterviewSubmission", back_populates="candidate", cascade="all, delete-orphan")

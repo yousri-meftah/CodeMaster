@@ -1,11 +1,11 @@
 /**
  * Development-only preview of the AI interviewer (route registered only in `vite dev`).
  * - The orb in each state, with simulated voice levels.
- * - The real panel, connected to the agent behind the dev proxy (/agent -> VITE_AGENT_PROXY_TARGET).
- *   Pass ?token=<candidate token> to use a real interview session.
+ * - At /challenge/dev-ai-call: the full-screen AI interview call, connected to the agent behind the dev proxy
+ *   (/agent -> VITE_AGENT_PROXY_TARGET). Pass &token=<candidate token> to use a real interview session.
  */
 import { useMemo } from "react";
-import AiInterviewerPanel from "@/components/interviews/ai-interviewer/AiInterviewerPanel";
+import AiInterviewCall from "@/components/interviews/ai-interviewer/AiInterviewCall";
 import VoiceOrb from "@/components/interviews/ai-interviewer/VoiceOrb";
 import type { InterviewerState } from "@/components/interviews/ai-interviewer/voice-client";
 
@@ -24,7 +24,26 @@ function simulatedLevel(t: number) {
 }
 
 export default function DevAiInterviewerPage() {
-  const token = useMemo(() => new URLSearchParams(window.location.search).get("token") ?? "good-token", []);
+  const params = useMemo(() => new URLSearchParams(window.location.search), []);
+  const token = params.get("token") ?? "good-token";
+  const expiresAt = useMemo(() => new Date(Date.now() + 20 * 60_000).toISOString(), []);
+
+  if (window.location.pathname.startsWith("/challenge")) {
+    return (
+        <AiInterviewCall
+          token={token}
+          title="Backend Screening"
+          role="Junior backend developer (Python)"
+          topics={["REST API design", "SQL and indexing", "Testing strategy"]}
+          languages={["en", "fr", "ar"]}
+          durationMinutes={20}
+          expiresAt={expiresAt}
+          onFinish={async (reason) => {
+            window.alert(`Interview finished: ${reason}`);
+          }}
+        />
+    );
+  }
   const readSimulated = () => {
     const t = performance.now() / 1000;
     return { agent: simulatedLevel(t), mic: simulatedLevel(t + 1.3) };
@@ -45,10 +64,10 @@ export default function DevAiInterviewerPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Live panel</h2>
-        <div className="overflow-hidden rounded-2xl border">
-          <AiInterviewerPanel token={token} languages={["en", "fr", "ar"]} />
-        </div>
+        <h2 className="text-lg font-semibold">Full-screen call</h2>
+        <a className="text-sm text-primary underline" href={`/challenge/dev-ai-call?token=${encodeURIComponent(token)}`}>
+          Open the AI interview call
+        </a>
       </section>
     </div>
   );

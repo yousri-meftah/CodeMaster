@@ -35,7 +35,15 @@ from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPI
 
 from app.backend import BackendClient, BackendError
 from app.config import AgentSettings
-from app.prompts import IDLE_REQUEST, OPENING_REQUEST, build_system_prompt
+from app.evaluation import generate_evaluation
+from app.prompts import (
+    CLOSING_REQUEST,
+    IDLE_REQUEST,
+    RESUME_REQUEST,
+    WRAP_UP_REQUEST,
+    build_system_prompt,
+    opening_request,
+)
 from app.serializer import WIRE_IN_SAMPLE_RATE, WIRE_OUT_SAMPLE_RATE, CodeMasterSerializer
 from app.tts import SpeachesTTSService
 
@@ -44,8 +52,12 @@ def _event(payload: dict) -> OutputTransportMessageUrgentFrame:
     return OutputTransportMessageUrgentFrame(message=payload)
 
 
+# Evaluations run after the call, detached from the WebSocket handler; keep references here.
+_background_tasks: set[asyncio.Task] = set()
+
+
 class ContextRefresher(FrameProcessor):
-    """Before every LLM call, rewrite the system prompt with the candidate's latest code."""
+    """Before every LLM call, rewrite the system prompt (it carries the remaining time)."""
 
     def __init__(self, backend: BackendClient, language: str, max_age: float):
         super().__init__()
@@ -105,19 +117,46 @@ def build_llm(settings: AgentSettings) -> OpenAILLMService:
     )
 
 
-def _session_timeout_seconds(context: dict, settings: AgentSettings) -> int:
-    cap = settings.MAX_SESSION_MINUTES * 60
+def _seconds_left(context: dict) -> float | None:
     expires_at = context.get("expires_at")
     if not expires_at:
-        return cap
+        return None
     try:
         expires = datetime.fromisoformat(str(expires_at).replace("Z", "+00:00"))
-        if expires.tzinfo is None:
-            expires = expires.replace(tzinfo=timezone.utc)
     except ValueError:
+        return None
+    if expires.tzinfo is None:
+        expires = expires.replace(tzinfo=timezone.utc)
+    return (expires - datetime.now(timezone.utc)).total_seconds()
+
+
+def _session_timeout_seconds(context: dict, settings: AgentSettings) -> int:
+    cap = settings.MAX_SESSION_MINUTES * 60
+    left = _seconds_left(context)
+    if left is None:
         return cap
-    remaining = int((expires - datetime.now(timezone.utc)).total_seconds()) + 60
-    return max(60, min(cap, remaining))
+    return max(60, min(cap, int(left) + 60))
+
+
+def _instruction(text: str) -> LLMMessagesAppendFrame:
+    return LLMMessagesAppendFrame(messages=[{"role": "user", "content": text}], run_llm=True)
+
+
+async def _evaluate_and_save(
+    settings: AgentSettings, token: str, context: dict, conversation: list[tuple[str, str]], language: str
+) -> None:
+    try:
+        evaluation = await generate_evaluation(settings, context, conversation)
+        if not evaluation:
+            return
+        backend = BackendClient(settings, token)
+        try:
+            if await backend.save_evaluation(evaluation, language):
+                logger.info(f"Evaluation saved (candidate {context.get('candidate_id')})")
+        finally:
+            await backend.close()
+    except Exception as exc:  # never let a background task crash loudly
+        logger.exception(f"Evaluation failed: {exc}")
 
 
 async def run_interview(
@@ -156,7 +195,15 @@ async def run_interview(
     )
     llm = build_llm(settings)
 
-    llm_context = LLMContext(messages=[{"role": "system", "content": build_system_prompt(context, language)}])
+    # Earlier turns from this interview (after a reconnect) seed the conversation.
+    conversation: list[tuple[str, str]] = [
+        (turn["role"], turn["text"]) for turn in context.get("transcript") or [] if turn.get("text")
+    ]
+    messages = [{"role": "system", "content": build_system_prompt(context, language)}]
+    messages += [
+        {"role": "assistant" if role == "interviewer" else "user", "content": text} for role, text in conversation
+    ]
+    llm_context = LLMContext(messages=messages)
     aggregators = LLMContextAggregatorPair(
         llm_context,
         user_params=LLMUserAggregatorParams(
@@ -189,7 +236,40 @@ async def run_interview(
     )
 
     checked_in_since_last_turn = False
+    closing = False
+    ended = False
     pending_saves: set[asyncio.Task] = set()
+    timers: list[asyncio.Task] = []
+
+    async def send_ended() -> None:
+        nonlocal ended
+        if ended:
+            return
+        ended = True
+        await task.queue_frame(_event({"type": "ended"}))
+
+    async def run_clock() -> None:
+        """Wrap up shortly before the end, then say goodbye and tell the browser the interview is over."""
+        nonlocal closing
+        left = _seconds_left(context)
+        logger.info(f"Interview clock: {left} seconds left")
+        if left is None:
+            return
+        wrap_at = left - settings.WRAP_UP_SECONDS_BEFORE_END
+        close_at = left - settings.CLOSING_SECONDS_BEFORE_END
+        if wrap_at > 0:
+            await asyncio.sleep(wrap_at)
+            logger.info("Interview clock: wrapping up")
+            await task.queue_frame(LLMMessagesAppendFrame(messages=[{"role": "user", "content": WRAP_UP_REQUEST[language]}]))
+            close_at -= wrap_at
+        if close_at > 0:
+            await asyncio.sleep(close_at)
+        closing = True
+        logger.info("Interview clock: time is up, closing")
+        await task.queue_frame(_instruction(CLOSING_REQUEST[language]))
+        # If the goodbye never finishes (e.g. TTS failure), end anyway.
+        await asyncio.sleep(max(5, settings.CLOSING_SECONDS_BEFORE_END - 3))
+        await send_ended()
 
     def save_in_background(role: str, text: str) -> None:
         save = asyncio.create_task(backend.save_turn(role, text, language))
@@ -198,12 +278,9 @@ async def run_interview(
 
     @transport.event_handler("on_client_connected")
     async def on_client_connected(_transport, _ws):
-        await task.queue_frames(
-            [
-                _event({"type": "ready", "language": language}),
-                LLMMessagesAppendFrame(messages=[{"role": "user", "content": OPENING_REQUEST[language]}], run_llm=True),
-            ]
-        )
+        first = RESUME_REQUEST[language] if conversation else opening_request(context, language)
+        await task.queue_frames([_event({"type": "ready", "language": language}), _instruction(first)])
+        timers.append(asyncio.create_task(run_clock()))
 
     @transport.event_handler("on_client_disconnected")
     async def on_client_disconnected(_transport, _ws):
@@ -222,30 +299,40 @@ async def run_interview(
     async def on_user_turn_stopped(_aggregator, _strategy, message):
         text = (message.content or "").strip()
         if text:
+            conversation.append(("candidate", text))
             await task.queue_frame(_event({"type": "transcript", "role": "candidate", "text": text}))
             save_in_background("candidate", text)
 
     @aggregators.user().event_handler("on_user_turn_idle")
     async def on_user_turn_idle(_aggregator):
         nonlocal checked_in_since_last_turn
-        if checked_in_since_last_turn:
+        if checked_in_since_last_turn or closing:
             return
         checked_in_since_last_turn = True
-        await task.queue_frame(
-            LLMMessagesAppendFrame(messages=[{"role": "user", "content": IDLE_REQUEST[language]}], run_llm=True)
-        )
+        await task.queue_frame(_instruction(IDLE_REQUEST[language]))
 
     @aggregators.assistant().event_handler("on_assistant_turn_stopped")
     async def on_assistant_turn_stopped(_aggregator, message):
         text = (message.content or "").strip()
         if text:
+            conversation.append(("interviewer", text))
             await task.queue_frame(
                 _event({"type": "transcript", "role": "interviewer", "text": text, "interrupted": message.interrupted})
             )
             save_in_background("interviewer", text)
+        if closing and text:
+            await send_ended()
 
     try:
         await PipelineRunner(handle_sigint=False).run(task)
     finally:
+        for timer in timers:
+            timer.cancel()
         if pending_saves:
             await asyncio.gather(*pending_saves, return_exceptions=True)
+        if settings.EVALUATION_ENABLED:
+            job = asyncio.create_task(
+                _evaluate_and_save(settings, backend.token, context, list(conversation), language)
+            )
+            _background_tasks.add(job)
+            job.add_done_callback(_background_tasks.discard)

@@ -12,26 +12,37 @@ def agent_secret(monkeypatch):
     return {"X-Agent-Secret": AGENT_SECRET}
 
 
-def _started_candidate(client, db_session, ai_enabled=True):
-    recruiter_headers = _create_recruiter(client, db_session)
-    admin_headers = _create_admin(client, db_session)
-    problem_id = _create_problem(client, admin_headers, suffix="agent")
-    payload = {
+def _ai_payload(problems=None, topics=None):
+    return {
         "title": "AI Screening",
         "description": "Voice interview",
         "difficulty": "Medium",
         "duration_minutes": 45,
         "settings": {
+            "mode": "ai",
             "ai_interviewer": {
-                "enabled": ai_enabled,
-                "instructions": "Focus on complexity.",
+                "role": "Backend developer",
+                "topics": ["REST APIs", "  ", "SQL"] if topics is None else topics,
+                "instructions": "Focus on trade-offs.",
                 "languages": ["en", "fr", "xx"],
-            }
+            },
         },
         "status": "active",
-        "problems": [{"problem_id": problem_id, "order": 0}],
+        "problems": problems or [],
     }
-    interview = client.post("/interviews/", json=payload, headers=recruiter_headers).json()
+
+
+def _started_candidate(client, db_session, ai_mode=True):
+    recruiter_headers = _create_recruiter(client, db_session)
+    admin_headers = _create_admin(client, db_session)
+    problem_id = _create_problem(client, admin_headers, suffix="agent")
+    if ai_mode:
+        payload = _ai_payload()
+    else:
+        payload = {**_ai_payload(), "settings": {}, "problems": [{"problem_id": problem_id, "order": 0}]}
+    resp = client.post("/interviews/", json=payload, headers=recruiter_headers)
+    assert resp.status_code == 200, resp.text
+    interview = resp.json()
     candidates = client.post(
         f"/interviews/{interview['id']}/candidates",
         json={"emails": ["voice@example.com"]},
@@ -61,25 +72,80 @@ def test_agent_endpoints_disabled_without_configured_secret(client, db_session, 
     assert resp.status_code == 503
 
 
-def test_agent_context_includes_problems_and_latest_code(client, db_session, agent_secret):
+def test_agent_context_for_ai_interview(client, db_session, agent_secret):
     ctx = _started_candidate(client, db_session)
     client.post(
-        "/interview/save",
-        json={"token": ctx["token"], "problem_id": ctx["problem_id"], "language": "python", "code": "print(42)"},
+        "/interview-agent/transcript",
+        json={"token": ctx["token"], "role": "candidate", "text": "Hi, I am Sam."},
+        headers=agent_secret,
     )
 
     resp = client.post("/interview-agent/context", json={"token": ctx["token"]}, headers=agent_secret)
     assert resp.status_code == 200
     body = resp.json()
-    assert body["instructions"] == "Focus on complexity."
+    assert body["mode"] == "ai"
+    assert body["role"] == "Backend developer"
+    assert body["topics"] == ["REST APIs", "SQL"]
+    assert body["instructions"] == "Focus on trade-offs."
     assert body["languages"] == ["en", "fr"]
-    assert body["problems"][0]["code"] == "print(42)"
-    assert body["problems"][0]["code_language"] == "python"
+    assert body["problems"] == []
+    assert body["candidate_turns"] == 1
+    assert body["transcript"] == []
     assert body["expires_at"] is not None
 
+    full = client.post(
+        "/interview-agent/context", json={"token": ctx["token"], "include_transcript": True}, headers=agent_secret
+    ).json()
+    assert full["transcript"] == [{"role": "candidate", "text": "Hi, I am Sam."}]
 
-def test_agent_context_requires_ai_enabled(client, db_session, agent_secret):
-    ctx = _started_candidate(client, db_session, ai_enabled=False)
+
+def test_ai_interview_validation(client, db_session):
+    recruiter_headers = _create_recruiter(client, db_session)
+    no_topics = client.post("/interviews/", json=_ai_payload(topics=[" "]), headers=recruiter_headers)
+    assert no_topics.status_code == 400
+    coding_without_problems = client.post("/interviews/", json={**_ai_payload(), "settings": {}}, headers=recruiter_headers)
+    assert coding_without_problems.status_code == 400
+
+
+def test_ai_interview_ignores_problems(client, db_session):
+    recruiter_headers = _create_recruiter(client, db_session)
+    admin_headers = _create_admin(client, db_session)
+    problem_id = _create_problem(client, admin_headers, suffix="ignored")
+    resp = client.post(
+        "/interviews/", json=_ai_payload(problems=[{"problem_id": problem_id, "order": 0}]), headers=recruiter_headers
+    )
+    assert resp.status_code == 200
+    assert resp.json()["problems"] == []
+    assert resp.json()["settings"]["mode"] == "ai"
+
+
+def test_agent_evaluation_saved_after_submit(client, db_session, agent_secret):
+    ctx = _started_candidate(client, db_session)
+    client.post("/interview/submit", json={"token": ctx["token"]})
+    evaluation = {
+        "token": ctx["token"],
+        "summary": "Solid on APIs, weaker on SQL indexing.",
+        "strengths": ["Clear REST design"],
+        "weaknesses": ["Unsure about indexes"],
+        "topics": [{"topic": "REST APIs", "score": 4, "comment": "Good"}, {"topic": "SQL", "score": 2}],
+        "overall_score": 3,
+    }
+    resp = client.post("/interview-agent/evaluation", json=evaluation, headers=agent_secret)
+    assert resp.status_code == 200, resp.text
+
+    bad = client.post("/interview-agent/evaluation", json={**evaluation, "overall_score": 9}, headers=agent_secret)
+    assert bad.status_code == 422
+
+    review = client.get(
+        f"/interviews/{ctx['interview_id']}/candidates/{ctx['candidate_id']}", headers=ctx["recruiter_headers"]
+    ).json()
+    assert review["ai_evaluation"]["overall_score"] == 3
+    assert review["ai_evaluation"]["topics"][1]["comment"] == ""
+    assert review["ai_evaluated_at"] is not None
+
+
+def test_agent_context_requires_ai_interview(client, db_session, agent_secret):
+    ctx = _started_candidate(client, db_session, ai_mode=False)
     resp = client.post("/interview-agent/context", json={"token": ctx["token"]}, headers=agent_secret)
     assert resp.status_code == 403
 

@@ -65,7 +65,7 @@ async def interview_socket(websocket: WebSocket):
     backend = BackendClient(settings, token)
     try:
         try:
-            context = await backend.fetch_context()
+            context = await backend.fetch_context(include_transcript=True)
         except BackendError as exc:
             if exc.status_code >= 500:
                 logger.error(f"Backend error {exc.status_code}: {exc.detail}")

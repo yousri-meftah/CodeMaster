@@ -30,6 +30,7 @@ const InterviewCandidateRecordsPage = lazy(() => import("@/pages/interview-candi
 const InterviewCandidateLogsPage = lazy(() => import("@/pages/interview-candidate-logs-page"));
 const InterviewEntryPage = lazy(() => import("@/pages/interview-entry-page"));
 const InterviewSessionPage = lazy(() => import("@/pages/interview-session-page"));
+const InterviewAiSessionPage = lazy(() => import("@/pages/interview-ai-session-page"));
 const InterviewThankYouPage = lazy(() => import("@/pages/interview-thank-you-page"));
 const NotFound = lazy(() => import("@/pages/not-found"));
 const DevAiInterviewerPage = import.meta.env.DEV ? lazy(() => import("@/pages/dev-ai-interviewer-page")) : null;
@@ -73,6 +74,8 @@ function Router() {
               <Route path="/auth" component={AuthPage} />
               <Route path="/auth/callback" component={AuthCallbackPage} />
               <Route path="/challenge/session" component={InterviewSessionPage} />
+              <Route path="/challenge/ai-session" component={InterviewAiSessionPage} />
+              {DevAiInterviewerPage && <Route path="/challenge/dev-ai-call" component={DevAiInterviewerPage} />}
               <Route path="/challenge/thank-you" component={InterviewThankYouPage} />
               <Route path="/challenge" component={InterviewEntryPage} />
               <Route path="/interview" component={InterviewEntryPage} />

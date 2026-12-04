@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { LANGUAGE_LABELS, aiInterviewConfig, interviewMode } from "@/components/interviews/ai-interviewer/config";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useParams } from "wouter";
 import { queryClient } from "@/lib/queryClient";
@@ -391,6 +392,27 @@ const InterviewDetailPage = () => {
             </CardContent>
           </Card>
 
+          {interviewMode(interview.settings as Record<string, unknown>) === "ai" ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>AI Voice Interview</CardTitle>
+                <CardDescription>
+                  {aiInterviewConfig(interview.settings as Record<string, unknown>).role || "Spoken interview with the AI interviewer."}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Topics</p>
+                <div className="flex flex-wrap gap-2">
+                  {aiInterviewConfig(interview.settings as Record<string, unknown>).topics.map((topic) => (
+                    <Badge key={topic} variant="outline">{topic}</Badge>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Languages: {aiInterviewConfig(interview.settings as Record<string, unknown>).languages.map((code) => LANGUAGE_LABELS[code].label).join(", ")}
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
           <Card>
             <CardHeader>
               <CardTitle>Problems In This Interview</CardTitle>
@@ -410,6 +432,7 @@ const InterviewDetailPage = () => {
                 ))}
             </CardContent>
           </Card>
+          )}
         </div>
       </div>
 

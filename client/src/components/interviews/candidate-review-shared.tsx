@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { interviewMode } from "@/components/interviews/ai-interviewer/config";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { ArrowLeft, Activity, CircleDot, Copy, Film, ShieldAlert } from "lucide-react";
@@ -222,8 +223,20 @@ export const CandidateReviewShell = ({
               </div>
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/6 p-4 backdrop-blur">
-              <p className="text-xs uppercase tracking-[0.18em] text-white/45">Problems solved</p>
-              <p className="mt-3 text-3xl font-black">{completedProblems}<span className="ml-1 text-sm font-medium text-white/45">/ {interview.problems.length}</span></p>
+              {interviewMode(interview.settings as Record<string, unknown>) === "ai" ? (
+                <>
+                  <p className="text-xs uppercase tracking-[0.18em] text-white/45">AI score</p>
+                  <p className="mt-3 text-3xl font-black">
+                    {candidate.ai_evaluation ? candidate.ai_evaluation.overall_score : "–"}
+                    <span className="ml-1 text-sm font-medium text-white/45">/ 5</span>
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs uppercase tracking-[0.18em] text-white/45">Problems solved</p>
+                  <p className="mt-3 text-3xl font-black">{completedProblems}<span className="ml-1 text-sm font-medium text-white/45">/ {interview.problems.length}</span></p>
+                </>
+              )}
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/6 p-4 backdrop-blur">
               <p className="text-xs uppercase tracking-[0.18em] text-white/45">Risk score</p>

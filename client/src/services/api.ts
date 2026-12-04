@@ -184,11 +184,22 @@ export type InterviewResendInvite = {
   invite: InterviewInviteResult;
 };
 
+export type AiInterviewEvaluation = {
+  summary: string;
+  strengths: string[];
+  weaknesses: string[];
+  topics: { topic: string; score: number; comment: string }[];
+  overall_score: number;
+  language?: string | null;
+};
+
 export type InterviewCandidateReview = InterviewCandidate & {
   submission_count: number;
   log_count: number;
   completed_problem_count: number;
   risk_score: number;
+  ai_evaluation?: AiInterviewEvaluation | null;
+  ai_evaluated_at?: string | null;
 };
 
 export type InterviewCandidatesPage = {

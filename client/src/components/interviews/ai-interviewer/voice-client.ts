@@ -38,6 +38,8 @@ export type VoiceClientCallbacks = {
   onCaption: (text: string) => void;
   onTranscript: (entry: TranscriptEntry) => void;
   onError: (error: VoiceClientError, detail?: string) => void;
+  /** The agent said goodbye: the interview time is over. */
+  onInterviewEnded?: () => void;
 };
 
 const MIC_SAMPLE_RATE = 16000;
@@ -160,6 +162,12 @@ export class InterviewVoiceClient {
     return this.muted;
   }
 
+  /** Milliseconds of interviewer audio still queued to play. */
+  pendingPlaybackMs(): number {
+    if (!this.context || this.playing.size === 0) return 0;
+    return Math.max(0, (this.playbackTime - this.context.currentTime) * 1000);
+  }
+
   async disconnect(): Promise<void> {
     this.closedByUs = true;
     this.socket?.close(1000);
@@ -270,6 +278,9 @@ export class InterviewVoiceClient {
           text: String(event.text ?? ""),
           interrupted: Boolean(event.interrupted),
         });
+        break;
+      case "ended":
+        this.callbacks.onInterviewEnded?.();
         break;
       case "error":
         this.closedByUs = true;

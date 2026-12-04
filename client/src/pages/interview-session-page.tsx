@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ThemeToggle from "@/components/ThemeToggle";
-import AiInterviewerPanel, { aiInterviewerConfig } from "@/components/interviews/ai-interviewer/AiInterviewerPanel";
+import { interviewMode } from "@/components/interviews/ai-interviewer/config";
 import { useToast } from "@/hooks/use-toast";
 import { getActiveInterviewToken, interviewSessionAPI, problemsAPI, submissionsAPI, type CandidateSession, type SubmissionResult } from "@/services/api";
 import {
@@ -296,8 +296,12 @@ const InterviewSessionPage = () => {
     }
   }, [selectedProblemId, session?.problems]);
 
-  const aiInterviewer = useMemo(() => aiInterviewerConfig(session?.settings), [session?.settings]);
-  const getMicStream = useCallback(() => mediaStreamRef.current, []);
+  // AI interviews have their own full-screen call page.
+  useEffect(() => {
+    if (session?.status === "started" && interviewMode(session.settings) === "ai") {
+      setLocation("/challenge/ai-session");
+    }
+  }, [session?.settings, session?.status, setLocation]);
 
   const currentProblemMeta = useMemo(
     () => session?.problems.find((problem) => problem.id === selectedProblemId) ?? null,
@@ -1138,14 +1142,6 @@ const InterviewSessionPage = () => {
             className="flex min-h-0 shrink-0 flex-col border-r border-slate-200 bg-white dark:border-white/10 dark:bg-slate-950"
             style={{ width: `${leftWidth}%` }}
           >
-            {aiInterviewer.enabled && (
-              <AiInterviewerPanel
-                token={token}
-                languages={aiInterviewer.languages}
-                getMicStream={getMicStream}
-                onEvent={logWithCooldown}
-              />
-            )}
             <div className="border-b border-slate-200 bg-slate-100 px-5 py-3 dark:border-white/10 dark:bg-slate-900">
               <div className="flex items-center justify-between gap-3">
                 <div>

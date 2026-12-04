@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { aiInterviewConfig, interviewMode } from "@/components/interviews/ai-interviewer/config";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { queryClient } from "@/lib/queryClient";
@@ -73,7 +74,7 @@ const InterviewEntryPage = () => {
       queryClient.setQueryData(["candidate-session", token], session);
       queryClient.setQueryData(["candidate-session-active", token], session);
       sessionStorage.setItem("interview_active_token", token);
-      setLocation("/challenge/session");
+      setLocation(interviewMode(session.settings) === "ai" ? "/challenge/ai-session" : "/challenge/session");
     },
   });
 
@@ -295,12 +296,21 @@ const InterviewEntryPage = () => {
   const canStart = session.status === "pending";
   const canContinue = session.status === "started";
   const sortedProblems = [...session.problems].sort((a, b) => a.order - b.order);
+  const isAiInterview = interviewMode(session.settings) === "ai";
+  const aiConfig = aiInterviewConfig(session.settings);
+  const sessionPath = isAiInterview ? "/challenge/ai-session" : "/challenge/session";
   const durationLabel = `${session.duration_minutes} minute${session.duration_minutes === 1 ? "" : "s"}`;
-  const ruleItems = [
-    `Maintain a stable internet connection throughout the ${durationLabel.toLowerCase()} duration.`,
-    "External IDEs are permitted, but final code must be submitted in the interview editor.",
-    "Camera and microphone checks are shown below and will be used for secure proctoring later.",
-  ];
+  const ruleItems = isAiInterview
+    ? [
+        `This is a spoken conversation with an AI interviewer of about ${durationLabel.toLowerCase()}. There is no coding.`,
+        "Use headphones in a quiet room, and speak naturally. The interviewer waits for you to finish.",
+        "The conversation is transcribed and shared with the recruiter. The timer starts when you begin.",
+      ]
+    : [
+        `Maintain a stable internet connection throughout the ${durationLabel.toLowerCase()} duration.`,
+        "External IDEs are permitted, but final code must be submitted in the interview editor.",
+        "Camera and microphone checks are shown below and will be used for secure proctoring later.",
+      ];
 
   const systemChecks = [
     { icon: Mic, label: "Microphone", status: microphoneStatus, display: microphoneStatus === "ready" ? "Ready" : microphoneStatus === "checking" ? "Checking" : microphoneStatus === "warning" ? "Unstable" : "Blocked" },
@@ -345,24 +355,28 @@ const InterviewEntryPage = () => {
                   </div>
                 </div>
                 <div>
-                  <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-muted-foreground dark:text-[#a3aac4]">Problems</p>
+                  <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-muted-foreground dark:text-[#a3aac4]">
+                    {isAiInterview ? "Topics" : "Problems"}
+                  </p>
                   <div className="mt-1.5 flex items-baseline gap-2">
-                    <span className="text-3xl font-extrabold">{sortedProblems.length}</span>
-                    <span className="text-sm text-muted-foreground dark:text-[#a3aac4]">Challenges</span>
+                    <span className="text-3xl font-extrabold">{isAiInterview ? aiConfig.topics.length : sortedProblems.length}</span>
+                    <span className="text-sm text-muted-foreground dark:text-[#a3aac4]">{isAiInterview ? "To discuss" : "Challenges"}</span>
                   </div>
                 </div>
                 <div>
                   <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-muted-foreground dark:text-[#a3aac4]">Environment</p>
                   <div className="mt-1.5 flex items-center gap-2.5">
                     <TerminalSquare className="h-4 w-4 text-emerald-400" />
-                    <span className="text-lg font-bold">Secure Runtime</span>
+                    <span className="text-lg font-bold">{isAiInterview ? "AI voice call" : "Secure Runtime"}</span>
                   </div>
                 </div>
               </div>
 
               <div className="mt-5 border-t border-border/50 pt-4 dark:border-white/10">
                 <p className="text-sm italic leading-6 text-muted-foreground dark:text-[#a3aac4]">
-                  &quot;This session focuses on practical implementation, debugging discipline, and clear problem-solving under time pressure.&quot;
+                  {isAiInterview
+                    ? `${aiConfig.role ? `${aiConfig.role}. ` : ""}${aiConfig.topics.length ? `You'll talk about: ${aiConfig.topics.join(", ")}.` : ""}`
+                    : "\"This session focuses on practical implementation, debugging discipline, and clear problem-solving under time pressure.\""}
                 </p>
               </div>
             </section>
@@ -474,7 +488,7 @@ const InterviewEntryPage = () => {
                 {canContinue && (
                   <Button
                     className="h-12 w-full rounded-xl bg-gradient-to-r from-primary to-sky-500 text-sm font-extrabold uppercase tracking-[0.15em] shadow-[0_12px_30px_rgba(59,130,246,0.22)]"
-                    onClick={() => setLocation("/challenge/session")}
+                    onClick={() => setLocation(sessionPath)}
                   >
                     <TimerReset className="mr-2 h-4 w-4" />
                     Continue Interview

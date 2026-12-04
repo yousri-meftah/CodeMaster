@@ -323,6 +323,8 @@ class InterviewCandidateReviewOut(InterviewCandidateOut):
     log_count: int
     completed_problem_count: int
     risk_score: int
+    ai_evaluation: Optional[dict] = None
+    ai_evaluated_at: Optional[datetime] = None
 
 
 class InterviewSubmissionOut(BaseModel):
@@ -446,6 +448,11 @@ class AgentTranscriptTurnIn(BaseModel):
     language: Optional[str] = None
 
 
+class AgentTranscriptTurnBrief(BaseModel):
+    role: str
+    text: str
+
+
 class AgentProblemOut(InterviewProblemOut):
     code: Optional[str] = None
     code_language: Optional[str] = None
@@ -463,7 +470,33 @@ class AgentContextOut(BaseModel):
     expires_at: Optional[datetime] = None
     instructions: str = ""
     languages: List[str]
-    problems: List[AgentProblemOut]
+    mode: str = "ai"
+    role: str = ""
+    topics: List[str] = Field(default_factory=list)
+    candidate_turns: int = 0
+    transcript: List[AgentTranscriptTurnBrief] = Field(default_factory=list)
+    problems: List[AgentProblemOut] = Field(default_factory=list)
+
+
+class AgentContextIn(BaseModel):
+    token: str
+    include_transcript: bool = False
+
+
+class AgentTopicScoreIn(BaseModel):
+    topic: str = Field(max_length=200)
+    score: int = Field(ge=1, le=5)
+    comment: str = Field(default="", max_length=1000)
+
+
+class AgentEvaluationIn(BaseModel):
+    token: str
+    summary: str = Field(max_length=4000)
+    strengths: List[str] = Field(default_factory=list, max_length=10)
+    weaknesses: List[str] = Field(default_factory=list, max_length=10)
+    topics: List[AgentTopicScoreIn] = Field(default_factory=list, max_length=20)
+    overall_score: int = Field(ge=1, le=5)
+    language: Optional[str] = None
 
 
 class InterviewCandidateStatusUpdateIn(BaseModel):

@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models import Interview, InterviewActivityLog, InterviewCandidate, InterviewMediaSegment, InterviewProblem, InterviewSubmission, InterviewTranscriptTurn
 from app.services.interview import generate_candidate_token, load_interview_or_404, replace_interview_problems, send_candidate_invite
+from app.controllers.interview_agent import normalize_interview_settings, problems_for_mode
 from config import settings
 
 
@@ -140,6 +141,8 @@ def serialize_candidate_review(candidate: InterviewCandidate) -> dict:
         "log_count": len(candidate.activity_logs),
         "completed_problem_count": completed_problem_count,
         "risk_score": risk_score,
+        "ai_evaluation": candidate.ai_evaluation,
+        "ai_evaluated_at": candidate.ai_evaluated_at,
     }
 
 
@@ -165,13 +168,13 @@ def create_interview_for_user(db: Session, user, data) -> dict:
         difficulty=data.difficulty,
         duration_minutes=data.duration_minutes,
         availability_days=data.availability_days,
-        settings=data.settings or {},
+        settings=normalize_interview_settings(data.settings, data.problems),
         recruiter_id=user.id,
         status=data.status,
     )
     db.add(interview)
     db.flush()
-    replace_interview_problems(db, interview, data.problems)
+    replace_interview_problems(db, interview, problems_for_mode(interview.settings, data.problems))
     db.commit()
     return get_interview_for_user(db, interview.id, user)
 
@@ -186,9 +189,9 @@ def update_interview_for_user(db: Session, interview_id: int, user, data) -> dic
     interview.difficulty = data.difficulty
     interview.duration_minutes = data.duration_minutes
     interview.availability_days = data.availability_days
-    interview.settings = data.settings or {}
+    interview.settings = normalize_interview_settings(data.settings, data.problems)
     interview.status = data.status
-    replace_interview_problems(db, interview, data.problems)
+    replace_interview_problems(db, interview, problems_for_mode(interview.settings, data.problems))
     db.commit()
     return get_interview_for_user(db, interview_id, user)
 
@@ -302,6 +305,8 @@ def update_interview_candidate_status(db: Session, interview_id: int, candidate_
         candidate.started_at = None
         candidate.submitted_at = None
         candidate.last_seen_at = None
+        candidate.ai_evaluation = None
+        candidate.ai_evaluated_at = None
     elif next_status == "started":
         if not candidate.started_at:
             candidate.started_at = candidate.created_at

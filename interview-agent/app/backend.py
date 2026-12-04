@@ -26,14 +26,22 @@ class BackendClient:
         self._cached_at = 0.0
 
     @property
+    def token(self) -> str:
+        return self._token
+
+    @property
     def _headers(self) -> dict[str, str]:
         return {"X-Agent-Secret": self._settings.INTERVIEW_AGENT_SECRET}
 
-    async def fetch_context(self, *, max_age: float | None = None) -> dict[str, Any]:
+    async def fetch_context(self, *, max_age: float | None = None, include_transcript: bool = False) -> dict[str, Any]:
         """Return the interview context, reusing a cached copy younger than max_age seconds."""
         if max_age is not None and self._cached and time.monotonic() - self._cached_at < max_age:
             return self._cached
-        resp = await self._client.post("/interview-agent/context", json={"token": self._token}, headers=self._headers)
+        resp = await self._client.post(
+            "/interview-agent/context",
+            json={"token": self._token, "include_transcript": include_transcript},
+            headers=self._headers,
+        )
         if resp.status_code != 200:
             raise BackendError(resp.status_code, _detail(resp))
         self._cached = resp.json()
@@ -54,6 +62,22 @@ class BackendClient:
                 logger.warning(f"Transcript save failed ({resp.status_code}): {_detail(resp)}")
         except httpx.HTTPError as exc:
             logger.warning(f"Transcript save failed: {exc}")
+
+    async def save_evaluation(self, evaluation: dict[str, Any], language: str) -> bool:
+        try:
+            resp = await self._client.post(
+                "/interview-agent/evaluation",
+                json={"token": self._token, "language": language, **evaluation},
+                headers=self._headers,
+                timeout=15.0,
+            )
+        except httpx.HTTPError as exc:
+            logger.warning(f"Evaluation save failed: {exc}")
+            return False
+        if resp.status_code != 200:
+            logger.warning(f"Evaluation save failed ({resp.status_code}): {_detail(resp)}")
+            return False
+        return True
 
     async def close(self) -> None:
         if self._owns_client:
