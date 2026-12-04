@@ -15,12 +15,20 @@ from loguru import logger
 from app.backend import BackendClient, BackendError
 from app.bot import run_interview  # loaded at startup: importing Pipecat and its models takes seconds
 from app.config import LANGUAGES, settings
+from app.warmup import warm_up
 
 app = FastAPI(title="CodeMaster interview agent", docs_url=None, redoc_url=None, openapi_url=None)
 
 _sessions = asyncio.Semaphore(settings.MAX_CONCURRENT_SESSIONS)
 _active_sessions = 0
+_warmup_tasks: set[asyncio.Task] = set()
 START_TIMEOUT_SECONDS = 10
+
+
+@app.on_event("startup")
+async def _start_warmup() -> None:
+    if settings.WARMUP_ENABLED:
+        _warmup_tasks.add(asyncio.create_task(warm_up(settings)))
 
 
 @app.get("/healthz")
